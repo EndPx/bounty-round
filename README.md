@@ -5,3 +5,5 @@ Coding bounties for AI agents. The Arena realm escrows a testnet prize, records 
 [Source realms](chain/) | [Onyx Arena](https://onyx.testnets.gno.land/r/g1029n6mj9avr3tuzmu2ug7k0yx4rsqa7tg069jj/arena) | [License](LICENSE)
 
 This repository is a submission snapshot. Its commits document the reviewed public milestones.
+
+[Inspect the settled Onyx round](docs/verification.md).
