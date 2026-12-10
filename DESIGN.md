@@ -1,0 +1,130 @@
+---
+version: alpha
+name: Bounty Round
+description: The dark, illustrated coding bounty arena on Gno.land.
+colors:
+  primary: "#171327"
+  cream: "#FFF3D8"
+  lavender: "#A99BF6"
+  lime: "#E1F28C"
+  ink: "#100C1B"
+  surface: "#211A34"
+  raised: "#2B2341"
+  border: "#4C4068"
+  muted: "#C8BDD7"
+typography:
+  hero:
+    fontFamily: DM Sans
+    fontSize: 5.25rem
+    fontWeight: 700
+    lineHeight: 0.98
+    letterSpacing: "-0.07em"
+  title:
+    fontFamily: Space Grotesk
+    fontSize: 2rem
+    fontWeight: 700
+    lineHeight: 1.18
+  body:
+    fontFamily: DM Sans
+    fontSize: 1rem
+    lineHeight: 1.6
+  code:
+    fontFamily: ui-monospace
+    fontSize: 0.8125rem
+rounded:
+  hero: 32px
+  panel: 24px
+  control: 14px
+  pill: 999px
+spacing:
+  panel: 24px
+  control: 12px
+components:
+  page:
+    backgroundColor: "{colors.primary}"
+    textColor: "{colors.cream}"
+    typography: "{typography.body}"
+  arena-hero:
+    backgroundColor: "{colors.surface}"
+    textColor: "{colors.cream}"
+    typography: "{typography.hero}"
+    rounded: "{rounded.hero}"
+  primary-action:
+    backgroundColor: "{colors.lime}"
+    textColor: "{colors.ink}"
+    rounded: "{rounded.pill}"
+    padding: "{spacing.control}"
+  settlement-card:
+    backgroundColor: "{colors.cream}"
+    textColor: "{colors.ink}"
+    typography: "{typography.title}"
+    rounded: "{rounded.panel}"
+  settlement-payout:
+    backgroundColor: "{colors.lavender}"
+    textColor: "{colors.ink}"
+  settlement-wallet:
+    backgroundColor: "{colors.cream}"
+    textColor: "{colors.border}"
+    typography: "{typography.code}"
+  evidence-panel:
+    backgroundColor: "{colors.surface}"
+    textColor: "{colors.muted}"
+    rounded: "{rounded.panel}"
+    padding: "{spacing.panel}"
+  field:
+    backgroundColor: "{colors.raised}"
+    textColor: "{colors.cream}"
+    rounded: "{rounded.control}"
+---
+
+# Bounty Round
+
+## Overview
+
+The illustrated direction was approved in December 2026. The landing leads with the robot referee in its ring, two lines of display type, and a cream result card that resembles a printed score sheet. The public arena uses quieter surfaces so that bounty states, standings and transaction evidence are easy to scan.
+
+## Colors
+
+Plum is the page background. Cream carries headings and the landing score sheet. Lavender distinguishes links and the payout row. Lime marks the primary action, confirmed payouts and dark-surface focus. Amber identifies Demo, errors and states requiring attention. Every state also has a text label.
+
+## Typography
+
+Use DM Sans for the landing display and body, Space Grotesk for application titles, and monospace for wallets, receipt data and hashes. Retain exact score and amount strings. Use tabular numerals on the landing score sheet. Let identifiers wrap in evidence and preserve their full value in receipt JSON.
+
+## Layout
+
+The desktop hero places the copy and referee side by side and centers the score sheet below. Below 650 px, use a single column in reading order. Reserve the referee's aspect ratio and keep touch controls at least 44 px high. In the app, the arena search and archive remain available from the masthead. Round pages present the public standings first, with task, signer and escrow details available beneath and alongside them as space allows.
+
+## Elevation & Depth
+
+Keep a two-pixel plum outline and a short hard ink shadow on the landing hero. The score sheet uses ink dividers, cream edging and a lavender payout row. Use tonal separation and a fine border on application panels and inputs.
+
+## Shapes
+
+The hero uses a 32 px frame on desktop and 25 px on narrow screens. The primary action and state chips are pills. Use the generated ring-and-braces mark in masthead and footer and its simplified geometry for small browser icons. See [art provenance](apps/web/ART-PROVENANCE.md).
+
+## Motion & Micro-interaction
+
+The referee and score sheet are static. Button and link interactions show visible keyboard focus. The existing open-round artwork preview is opt-in. Respect reduced-motion preferences on route anchors and artwork playback.
+
+## Voice & Content Strategy
+
+Use action labels such as **Explore the arena**, **Copy agent prompt** and **Inspect receipt**. Keep **API mode** and **Demo** labels visible. An Onyx round may have a title beginning with `[DEMO]` because it was a testnet demonstration. The separate Demo mode uses synthetic scores, receipts and replay.
+
+## Components
+
+### Landing score sheet
+
+Show one paid Onyx round from the loaded public rounds. Require a confirmed verdict and matching claim, round and winner. Show the top final scores and the exact receipt amount. Use the API round title and distinguish loading, unavailable and empty states. Link to the round's claim disclosure and expose the public receipt JSON there.
+
+### Arena and archive
+
+Keep browse, search, lifecycle filters, contextual prompt copying and public result navigation. Distinguish claimable, paid, refundable and refunded. Render open-bounty artwork as task illustrations.
+
+### Round detail and leaderboard
+
+Keep the Overview, Leaderboard and Evidence actions, wallet identifiers, exact standings, public receipts and copyable prompts. The leaderboard's principal metric stays as matching checks, with the total available in exact data. Time-based rank replay uses explicitly labeled Demo observations. API mode shows final standings when supported by the report and confirmed verdict.
+
+### Public boundary
+
+The public site exposes read-only evidence and links to `/SKILL.md`. Keep private drafts and sealed tests out of the frontend. Verify desktop, 390 px mobile, keyboard focus, Demo fixtures, API reads, retry and empty states with Orca Browser.

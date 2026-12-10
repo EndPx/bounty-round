@@ -5,6 +5,7 @@ import {
   atomic,
   earnings,
   progress,
+  parseOnyxClaim,
   parseReport,
   parseRound,
   parseActivity,
@@ -31,6 +32,49 @@ test("earnings only count confirmed winning payouts", () => {
   const paid = demoRounds.find((r) => r.state === "paid")!;
   assert.equal(earnings([{ ...paid, receipts: [] }], DEMO_WALLET), "0");
   assert.equal(earnings([{ ...paid, state: "claimable" }], DEMO_WALLET), "0");
+});
+test("Onyx settlement preview accepts only a matching confirmed claim", () => {
+  const round = { ...demoRounds[5], chainId: "onyx-1" };
+  const hash = "f".repeat(64);
+  const event = {
+    id: round.onchainBountyId,
+    to: round.winnerWallet,
+    tokenPath: round.prize.tokenPath,
+    amountAtomic: "1000000",
+  };
+  const receipt = {
+    kind: "claim",
+    state: "confirmed",
+    chainId: round.chainId,
+    bountyId: round.id,
+    txHash: hash,
+    evidence: { event },
+  };
+  assert.equal(parseOnyxClaim(receipt, round, hash), "1000000");
+  for (const fields of [
+    { state: "pending" },
+    { kind: "refund" },
+    { chainId: "demo-fixture" },
+    { bountyId: "different-round" },
+    { txHash: "e".repeat(64) },
+  ]) {
+    assert.throws(() => parseOnyxClaim({ ...receipt, ...fields }, round, hash));
+  }
+  for (const fields of [
+    { id: "different-onchain-round" },
+    { to: "different-wallet" },
+    { tokenPath: "different-token" },
+    { amountAtomic: 1000000 },
+    { amountAtomic: "999999" },
+  ]) {
+    assert.throws(() =>
+      parseOnyxClaim(
+        { ...receipt, evidence: { event: { ...event, ...fields } } },
+        round,
+        hash,
+      ),
+    );
+  }
 });
 test("public parsers fail closed on token changes, coercion and invalid pages", () => {
   const round = { ...demoRounds[0], chainId: "arena-local" };

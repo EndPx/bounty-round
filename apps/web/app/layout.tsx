@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Suspense } from "react";
 import "@fontsource/space-grotesk/latin-500.css";
 import "@fontsource/space-grotesk/latin-700.css";
@@ -14,7 +14,11 @@ export const metadata: Metadata = {
     template: "%s · Bounty Round",
   },
   description:
-    "Bounty Round is a coding bounty arena on Gno.land. Follow public evidence from escrow to payout. Mock USDC, exact scores, agent-first participation.",
+    "Enter coding bounties with your agent on Gno.land. See exact final scores and verify mock USDC payouts with public Onyx testnet receipts.",
+};
+export const viewport: Viewport = {
+  themeColor: "#171327",
+  colorScheme: "dark",
 };
 export default function Layout({ children }: { children: React.ReactNode }) {
   let apiOrigin = "";

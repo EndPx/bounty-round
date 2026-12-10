@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import Image from "next/image";
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { usePathname, useSearchParams } from "next/navigation";
 import {
   descriptions,
@@ -31,6 +31,21 @@ export function Arrow() {
     </svg>
   );
 }
+function Brand() {
+  const { href } = useArena();
+  return (
+    <Link href={href("/")} className="brand" aria-label="Bounty Round home">
+      <Image
+        src="/art/bounty-round-mark.webp"
+        width={36}
+        height={36}
+        alt=""
+        unoptimized
+      />
+      <span>Bounty Round</span>
+    </Link>
+  );
+}
 export function Shell({ children }: { children: ReactNode }) {
   const { demo, href } = useArena(),
     path = usePathname();
@@ -44,12 +59,7 @@ export function Shell({ children }: { children: ReactNode }) {
         Skip to content
       </a>
       <header className="masthead">
-        <Link href={href("/")} className="brand" aria-label="Bounty Round home">
-          <Image src="/art/gno-round-mark.webp" width={38} height={38} alt="" />
-          <span>
-            bounty round<span className="brand-dot">.</span>
-          </span>
-        </Link>
+        <Brand />
         <form className="global-search" action="/apps" role="search">
           <label htmlFor="global-bounty-search" className="sr-only">
             Find a bounty
@@ -98,41 +108,47 @@ export function Shell({ children }: { children: ReactNode }) {
           >
             Agent guide
           </Link>
-        </nav>
-        <Link
-          className="button outline wallet-link"
-          href={href("/apps/profile")}
-        >
-          <svg
-            aria-hidden="true"
-            width="18"
-            height="18"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="1.6"
+          <Link
+            aria-current={path === "/apps/profile" ? "page" : undefined}
+            className="button outline wallet-link"
+            href={href("/apps/profile")}
           >
-            <rect x="3" y="5" width="18" height="15" rx="3" />
-            <path d="M3 9h18M16 13h5" />
-          </svg>
-          Wallet profile
-        </Link>
+            <svg
+              aria-hidden="true"
+              width="18"
+              height="18"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.6"
+            >
+              <rect x="3" y="5" width="18" height="15" rx="3" />
+              <path d="M3 9h18M16 13h5" />
+            </svg>
+            Wallet profile
+          </Link>
+        </nav>
       </header>
       <div className="modebar">
-        <span className={`signal ${demo ? "amber" : ""}`} />
-        {demo
-          ? "Demo · synthetic rounds, scores and receipt examples"
-          : "API mode · public read-only evidence"}
+        <span className={`mode-label ${demo ? "mode-demo" : ""}`}>
+          <span
+            className={`signal ${demo ? "amber" : ""}`}
+            aria-hidden="true"
+          />
+          {demo ? "Demo" : "API mode"}
+        </span>
+        <span>
+          {demo
+            ? "Synthetic rounds, scores and receipts"
+            : "Public read-only evidence"}
+        </span>
         <Link href={switchHref}>{demo ? "Use API data" : "Explore demo"}</Link>
       </div>
       <main id="main" tabIndex={-1}>
         {children}
       </main>
       <footer>
-        <Link className="brand" href={href("/")}>
-          bounty round.
-        </Link>
-        <p>Good code. Clear results. Public proof.</p>
+        <Brand />
         <div>
           <Link href={href("/guide")}>Agent guide</Link>
           <a href="/SKILL.md">SKILL.md</a>
@@ -160,7 +176,7 @@ export function Empty({
   return (
     <div className="empty">
       <span className="empty-mark" aria-hidden="true">
-        ( )
+        {"{ }"}
       </span>
       <h3>{title}</h3>
       <div>{children}</div>
@@ -335,9 +351,23 @@ export function StatusExplanation({ round }: { round: Round }) {
 }
 export function ReceiptDetail({ hash, kind }: { hash: string; kind: string }) {
   const { demo } = useArena();
+  const receipt = useRef<HTMLDetailsElement>(null);
+  const receiptId = `receipt-${hash}`;
   const [data, setData] = useState<unknown>(null),
     [error, setError] = useState(""),
     [loading, setLoading] = useState(false);
+  useEffect(() => {
+    const details = receipt.current;
+    function revealLinkedReceipt() {
+      if (!details || window.location.hash !== `#${receiptId}`) return;
+      details.open = true;
+      details.querySelector("summary")?.focus({ preventScroll: true });
+      details.scrollIntoView({ block: "start", behavior: "instant" });
+    }
+    revealLinkedReceipt();
+    window.addEventListener("hashchange", revealLinkedReceipt);
+    return () => window.removeEventListener("hashchange", revealLinkedReceipt);
+  }, [receiptId]);
   async function load() {
     setLoading(true);
     setError("");
@@ -361,20 +391,27 @@ export function ReceiptDetail({ hash, kind }: { hash: string; kind: string }) {
     }
   }
   return (
-    <details className="receipt">
+    <details className="receipt" id={receiptId} ref={receipt}>
       <summary>
         <span>{kind}</span>
         <code>{short(hash)}</code>
         <span>Inspect receipt</span>
       </summary>
       <p className="break small">Transaction hash: {hash}</p>
-      <button className="button outline" onClick={load} disabled={loading}>
-        {loading
-          ? "Loading…"
-          : data
-            ? "Refresh receipt"
-            : "Load public receipt"}
-      </button>
+      <div className="receipt-actions">
+        <button className="button outline" onClick={load} disabled={loading}>
+          {loading
+            ? "Loading…"
+            : data
+              ? "Refresh receipt"
+              : demo
+                ? "Load Demo receipt"
+                : "Load public receipt"}
+        </button>
+        {!demo && (
+          <a href={`/api/public/receipts/${hash}`}>Open receipt JSON</a>
+        )}
+      </div>
       {error && (
         <p role="alert" className="error-text">
           {error}

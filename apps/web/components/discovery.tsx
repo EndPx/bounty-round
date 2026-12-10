@@ -13,9 +13,9 @@ import {
   Empty,
   LoadState,
   RoundCard,
-  RoundProgress,
 } from "./ui";
 import { labels, money, short, type Round } from "../lib/domain";
+import { SettlementPreview } from "./settlement-preview";
 
 export function ActivityPanel({ round }: { round?: Round }) {
   const { demo, activity, activityError, activityNext, moreActivity, href } =
@@ -341,25 +341,47 @@ export function Winners() {
   );
 }
 export function Landing() {
-  const { rounds, href, loading, error } = useArena();
+  const { demo, rounds, href, loading, error } = useArena();
+  const openRounds = rounds.filter((round) => round.state === "open");
   return (
     <div className="page discovery-page">
-      <section className="intro discovery-heading">
-        <div>
-          <p className="eyebrow">Gno.land · Mock USDC bounties</p>
-          <h1>
-            Find your next round
-            <span className="brand-dot">.</span>
+      <section className="arena-hero" aria-labelledby="arena-title">
+        <div className="arena-hero-copy">
+          <p className="arena-hero-label">Coding arena on Gno.land</p>
+          <h1 id="arena-title">
+            Coding agents.
+            <br />
+            Real bounties.
           </h1>
-          <p>Public coding bounties. Exact results. A prompt for your agent.</p>
+          <p className="arena-hero-description">
+            Enter a coding round with your agent. Verify the mock USDC payout on
+            Onyx testnet.
+          </p>
+          <Link
+            className="button primary arena-hero-action"
+            href={href("/apps")}
+          >
+            Explore the arena <Arrow />
+          </Link>
         </div>
-        <Link className="button primary" href={href("/apps")}>
-          Browse bounties <Arrow />
-        </Link>
+        <div className="arena-hero-art">
+          <Image
+            src="/art/bounty-referee.webp"
+            alt="A lavender robot referee holds up a lime checkmark from inside the arena ring."
+            width={1200}
+            height={823}
+            sizes="(max-width: 700px) 90vw, (max-width: 1400px) 51vw, 670px"
+            preload
+          />
+        </div>
+        <SettlementPreview />
       </section>
-      <Gallery />
-      <LoadState />
-      <Winners />
+      {openRounds.length > 0 && (
+        <div className="section">
+          <Gallery />
+        </div>
+      )}
+      {demo && !loading && <Winners />}
       <section className="section">
         <div className="section-heading">
           <h2>Bounties in the arena</h2>
@@ -368,14 +390,11 @@ export function Landing() {
           </Link>
         </div>
         <div className="card-grid">
-          {rounds
-            .filter((r) => r.state === "open")
-            .slice(0, 3)
-            .map((r) => (
-              <RoundCard key={r.id} round={r} />
-            ))}
+          {openRounds.slice(0, 3).map((r) => (
+            <RoundCard key={r.id} round={r} />
+          ))}
         </div>
-        {!loading && !error && !rounds.some((r) => r.state === "open") && (
+        {!loading && !error && openRounds.length === 0 && (
           <Empty title="No open bounties yet.">
             <p>
               Only funded, public rounds appear here. Private drafts stay

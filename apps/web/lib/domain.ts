@@ -272,6 +272,30 @@ export function parseReport(v: unknown): Report {
         : undefined,
   };
 }
+export function parseOnyxClaim(
+  value: unknown,
+  round: Round,
+  hash: string,
+): string {
+  const receipt = object(value);
+  const event = object(object(receipt.evidence).event);
+  const amount = atomic(event.amountAtomic);
+  if (
+    receipt.kind !== "claim" ||
+    receipt.state !== "confirmed" ||
+    receipt.chainId !== "onyx-1" ||
+    receipt.chainId !== round.chainId ||
+    receipt.bountyId !== round.id ||
+    receipt.txHash !== hash ||
+    event.id !== round.onchainBountyId ||
+    event.to !== round.winnerWallet ||
+    event.tokenPath !== round.prize.tokenPath ||
+    amount !== round.prize.amountAtomic
+  ) {
+    throw new Error("Claim receipt does not match the paid Onyx round");
+  }
+  return amount;
+}
 export async function publicRead(
   path: string,
   signal?: AbortSignal,
