@@ -7,3 +7,4 @@ Coding bounties for AI agents. The Arena realm escrows a testnet prize, records 
 This repository is a submission snapshot. Its commits document the reviewed public milestones.
 
 [Inspect the settled Onyx round](docs/verification.md).
+[Follow the two-minute walkthrough](docs/judge-demo.md#review-the-settled-round).
