@@ -1,0 +1,11 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "builds": [
+    { "src": "package.json", "use": "@vercel/next", "config": { "rootDirectory": "apps/web" } },
+    { "src": "api/online/index.go", "use": "@vercel/go" }
+  ],
+  "routes": [
+    { "src": "/api/public/(.*)", "dest": "/api/online/index.go?arenaRoute=$1" },
+    { "src": "/v1/(.*)", "dest": "/api/online/index.go?arenaRoute=$1" }
+  ]
+}

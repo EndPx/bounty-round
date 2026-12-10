@@ -1,0 +1,30 @@
+{
+  "name": "gno-round-web",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "predev": "node scripts/sync-skill.mjs",
+    "dev": "next dev --hostname 127.0.0.1 --port 3417",
+    "prebuild": "node scripts/sync-skill.mjs",
+    "build": "next build",
+    "start": "next start --hostname 127.0.0.1 --port 3417",
+    "typecheck": "tsc --noEmit",
+    "test": "tsx --test lib/domain.test.ts"
+  },
+  "dependencies": {
+    "@fontsource/dm-sans": "5.3.1",
+    "@fontsource/space-grotesk": "5.3.1",
+    "next": "16.5.1",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0",
+    "prettier": "3.10.2",
+    "sharp": "0.35.6",
+    "tsx": "^4.0.0",
+    "typescript": "7.0.2"
+  }
+}

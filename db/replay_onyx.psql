@@ -1,0 +1,10 @@
+\set ON_ERROR_STOP on
+BEGIN;
+WITH input(payload) AS (VALUES (:'projection'::jsonb))
+INSERT INTO public.onyx_round_projections AS existing (id, round_id, payout_tx_hash, payload)
+SELECT (payload #>> '{round,id}')::uuid, payload #>> '{round,onchainBountyId}',
+       payload #>> '{payout,txHash}', payload
+FROM input
+-- Identical replay is a no-op. A conflicting payload fails the NOT NULL constraint.
+ON CONFLICT (id) DO UPDATE SET payload = NULL WHERE existing.payload IS DISTINCT FROM excluded.payload;
+COMMIT;

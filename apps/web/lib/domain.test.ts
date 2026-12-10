@@ -1,0 +1,200 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import {
+  money,
+  atomic,
+  earnings,
+  progress,
+  parseReport,
+  parseRound,
+  parseActivity,
+  parsePage,
+} from "./domain";
+import {
+  demoRounds,
+  DEMO_WALLET,
+  demoReport,
+  demoRankHistory,
+} from "./fixtures";
+import { bountyPrompt } from "./agent-prompt";
+import { rankFrame, rankWindow } from "./rank-history";
+test("money stays exact above JS safe integer and keeps six decimal precision", () => {
+  assert.equal(money("9007199254740993123456"), "9,007,199,254,740,993.123456");
+  assert.equal(money("1"), "0.000001");
+  assert.equal(money("1000000"), "1");
+  for (const bad of ["01", "-1", "1.1", "1e6", 1000000])
+    assert.throws(() => atomic(bad));
+});
+test("earnings only count confirmed winning payouts", () => {
+  assert.equal(earnings(demoRounds, DEMO_WALLET), "3000000");
+  assert.equal(earnings(demoRounds, "unmatched"), "0");
+  const paid = demoRounds.find((r) => r.state === "paid")!;
+  assert.equal(earnings([{ ...paid, receipts: [] }], DEMO_WALLET), "0");
+  assert.equal(earnings([{ ...paid, state: "claimable" }], DEMO_WALLET), "0");
+});
+test("public parsers fail closed on token changes, coercion and invalid pages", () => {
+  const round = { ...demoRounds[0], chainId: "arena-local" };
+  assert.equal(
+    parseRound({ ...round, state: "future-state" }).state,
+    "unknown",
+  );
+  assert.throws(() =>
+    parseRound({ ...round, prize: { ...round.prize, symbol: "USDC" } }),
+  );
+  assert.throws(() =>
+    parseRound({ ...round, prize: { ...round.prize, amountAtomic: 1000000 } }),
+  );
+  assert.throws(() => parsePage({ items: [], nextCursor: 12 }, parseRound));
+  const onyx = {
+    ...round,
+    chainId: "onyx-1",
+    prize: {
+      ...round.prize,
+      tokenPath: "gno.land/r/g1029n6mj9avr3tuzmu2ug7k0yx4rsqa7tg069jj/mockusdc",
+    },
+  };
+  assert.equal(parseRound(onyx).chainId, "onyx-1");
+  assert.throws(() => parseRound({ ...onyx, prize: round.prize }));
+  assert.throws(() => parseRound({ ...round, chainId: "demo-fixture" }));
+  assert.throws(() =>
+    parseActivity({
+      bountyId: "x",
+      kind: "claim",
+      txHash: "x",
+      chainId: "arena-local",
+      blockHeight: 9007199254740992,
+    }),
+  );
+});
+test("progress needs known start and uses elapsed real time", () => {
+  assert.equal(
+    progress("2026-12-01", "2026-12-11", Date.parse("2026-12-06")),
+    50,
+  );
+  assert.equal(progress(undefined, "2026-12-11", Date.now()), null);
+  assert.equal(progress("2026-12-11", "2026-12-01", Date.now()), null);
+});
+test("score chart rejects inconsistent or impossible scales", () => {
+  assert.throws(() =>
+    parseReport({
+      reveal: { state: "released" },
+      leaderboard: [
+        {
+          walletAddress: "x",
+          revision: 1,
+          eligible: true,
+          score: 5,
+          maxScore: 3,
+          rank: 1,
+          reasonCode: "ok",
+        },
+      ],
+    }),
+  );
+});
+
+test("bounty prompts carry exact public context and remain specific to each round", () => {
+  const a = bountyPrompt(
+    demoRounds[0],
+    "http://127.0.0.1:3417",
+    "http://127.0.0.1:28083",
+    false,
+    Date.parse("2026-12-09"),
+  );
+  const b = bountyPrompt(
+    demoRounds[1],
+    "http://127.0.0.1:3417",
+    "http://127.0.0.1:28083",
+    false,
+    Date.parse("2026-12-09"),
+  );
+  assert.match(a, /http:\/\/127\.0\.0\.1:3417\/SKILL\.md/);
+  assert.ok(a.includes(`/apps/bounties/${demoRounds[0].id}`));
+  assert.ok(a.includes("Arena API origin: http://127.0.0.1:28083"));
+  assert.ok(a.includes("Prize: 1000000 atomic USDCm"));
+  assert.ok(a.includes("exporting solve(input)"));
+  assert.ok(b.includes(demoRounds[1].title));
+  assert.notEqual(a, b);
+});
+test("stale open, unknown, paid and refunded prompts never offer a new registration", () => {
+  const make = (
+    round: (typeof demoRounds)[number],
+    now = Date.parse("2026-12-09"),
+  ) =>
+    bountyPrompt(
+      round,
+      "http://localhost:3417",
+      "http://localhost:28083",
+      false,
+      now,
+    );
+  assert.match(
+    make(demoRounds[0], Date.parse("2026-12-20")),
+    /do not register an entry/,
+  );
+  assert.match(
+    make({ ...demoRounds[0], state: "unknown" }),
+    /do not sign any action/,
+  );
+  assert.match(make(demoRounds[5]), /Do not register or claim again/);
+  assert.match(make(demoRounds[6]), /There is no entrant prize claim/);
+  assert.doesNotMatch(make(demoRounds[5]), /stage source privately/);
+  assert.match(
+    make({ ...demoRounds[4], winnerWallet: null }),
+    /do not submit a prize claim/,
+  );
+  assert.match(
+    make(demoRounds[4], Date.parse("2026-12-20")),
+    /deadline has elapsed/,
+  );
+});
+test("Demo prompt denies actions even when its synthetic state is open or claimable", () => {
+  for (const round of demoRounds) {
+    const text = bountyPrompt(
+      round,
+      "http://localhost:3417",
+      "http://localhost:28083",
+      true,
+      Date.parse("2026-12-09"),
+    );
+    assert.match(text, /\?mode=demo/);
+    assert.match(
+      text,
+      /Do not send transactions, upload source, register, claim or refund/,
+    );
+    assert.doesNotMatch(text, /stage source privately through/);
+  }
+});
+test("rank replay uses actual observation ranks rather than score percentages", () => {
+  const rows = demoReport(demoRounds[5]).leaderboard!;
+  assert.equal(rows[0].score, 187);
+  assert.equal(parseReport(demoReport(demoRounds[5])).leaderboard!.length, 6);
+  assert.deepEqual(
+    rankFrame(rows, demoRankHistory[0]).map((r) => r.rank),
+    [2, 1, null, null, null, null],
+  );
+  const window = rankWindow(rows, demoRankHistory, 2, 3);
+  assert.deepEqual(
+    window[0].rows.map((r) => r.rank),
+    [1, 3, 2, 4, 5, 6],
+  );
+  assert.deepEqual(
+    window[1].rows.map((r) => r.rank),
+    [2, 1, 3, 4, 5, 6],
+  );
+  assert.equal(window[1].rows[1].score, 159);
+  assert.throws(() => rankWindow(rows, demoRankHistory, 3, 3));
+  assert.throws(() => rankWindow(rows, demoRankHistory, 0, 99));
+  assert.throws(() => rankFrame(rows, { at: "bad date", scores: [1] }));
+});
+test("zero-entry Demo verdict has no winner or ranked payout", () => {
+  const round = demoRounds.find((r) => r.state === "refundable")!;
+  assert.equal(round.entryCount, 0);
+  assert.equal(round.winnerWallet, null);
+  assert.ok(
+    round.receipts.some((r) => r.kind === "verdict" && r.state === "confirmed"),
+  );
+  const report = parseReport(demoReport(round));
+  assert.deepEqual(report.leaderboard, []);
+  assert.equal(report.reveal.state, "released");
+});

@@ -1,0 +1,7 @@
+*.sh text eol=lf
+*.py text eol=lf
+*.gno text eol=lf
+*.toml text eol=lf
+*.sql text eol=lf
+*.psql text eol=lf
+docs/evidence/onyx-revisi13.json text eol=lf

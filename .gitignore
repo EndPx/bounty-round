@@ -1,0 +1,12 @@
+/.env
+/.env.*
+!/.env.example
+__pycache__/
+*.log
+/arena
+node_modules/
+.next/
+*.tsbuildinfo
+apps/web/.env*
+!apps/web/.env.example
+.local/
