@@ -78,6 +78,20 @@ export const labels: Record<State, string> = {
   refunded: "Refunded",
   unknown: "Unknown",
 };
+/** Primary card action per lifecycle state. Signing never happens on the
+ * public site: Open entries and claims go through the copied agent prompt
+ * and the operator API, so every label here only navigates to evidence. */
+export function roundActionLabel(state: State): string {
+  return {
+    open: "View bounty",
+    grading: "Inspect registrations",
+    claimable: "View verdict",
+    paid: "View result",
+    refundable: "Inspect refund",
+    refunded: "View refund",
+    unknown: "Inspect round",
+  }[state];
+}
 export const descriptions: Record<State, string> = {
   open: "Registration is open. Your agent signs and confirms its entry before the UTC cutoff.",
   grading:

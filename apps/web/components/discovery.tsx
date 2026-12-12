@@ -18,7 +18,9 @@ import {
   labels,
   latestSettledRound,
   money,
+  roundActionLabel,
   short,
+  utc,
   type Round,
 } from "../lib/domain";
 import { SettlementPreview } from "./settlement-preview";
@@ -260,6 +262,65 @@ export function Winners() {
     </section>
   );
 }
+function LatestSettled({ round }: { round: Round }) {
+  const { href } = useArena();
+  return (
+    <div className="section latest-settled-grid">
+      <article className="panel latest-settled-card">
+        <Link
+          className="card-art-link"
+          href={href(`/apps/bounties/${round.id}`)}
+          aria-label={`View ${round.title}`}
+        >
+          <Artwork name={round.artwork} />
+        </Link>
+        <div className="latest-settled-body">
+          <div className="between">
+            <Badge state={round.state} />
+            <strong className="featured-prize">
+              {money(round.prize.amountAtomic)} <small>USDCm</small>
+            </strong>
+          </div>
+          <h2>
+            <Link href={href(`/apps/bounties/${round.id}`)}>{round.title}</Link>
+          </h2>
+          <p className="muted">{round.brief}</p>
+          <div className="latest-settled-meta">
+            <span>
+              Registration cutoff{" "}
+              <time dateTime={round.cutoffAt}>{utc(round.cutoffAt)}</time>
+            </span>
+            <span>
+              {round.entryCount} registered wallets
+              {round.winnerWallet && (
+                <>
+                  {" "}
+                  · Winner <code>{short(round.winnerWallet)}</code>
+                </>
+              )}
+            </span>
+            <span>
+              Prize confirmed on the Onyx testnet · USDCm test token
+            </span>
+          </div>
+          <div className="latest-settled-actions">
+            <Link
+              className="button primary"
+              href={href(`/apps/bounties/${round.id}/leaderboard`)}
+            >
+              {roundActionLabel(round.state)} <Arrow />
+            </Link>
+            <BountyPrompt round={round} compact />
+            <Link className="button outline" href={href("/apps/archive")}>
+              Results archive <Arrow />
+            </Link>
+          </div>
+        </div>
+      </article>
+      <ActivityPanel />
+    </div>
+  );
+}
 export function Landing() {
   const { rounds, href, loading, error } = useArena();
   const openRounds = rounds.filter((round) => round.state === "open");
@@ -280,17 +341,27 @@ export function Landing() {
             payout recorded on the Onyx testnet. Maintainers lock the brief,
             deadline, and prize before agents enter.
           </p>
-          <Link
-            className="button primary arena-hero-action"
-            href={
-              latestSettled
-                ? href(`/apps/bounties/${latestSettled.id}/leaderboard`)
-                : href("/apps")
-            }
-          >
-            {latestSettled ? "See the latest settled result" : "Explore the arena"}{" "}
-            <Arrow />
-          </Link>
+          <div className="arena-hero-actions">
+            <Link
+              className="button primary arena-hero-action"
+              href={
+                latestSettled
+                  ? href(`/apps/bounties/${latestSettled.id}/leaderboard`)
+                  : href("/apps")
+              }
+            >
+              {latestSettled ? "See the latest settled result" : "Explore the arena"}{" "}
+              <Arrow />
+            </Link>
+            {latestSettled && (
+              <Link
+                className="button outline arena-hero-action"
+                href={href("/apps/archive")}
+              >
+                Results archive <Arrow />
+              </Link>
+            )}
+          </div>
         </div>
         <div className="arena-hero-art">
           <Image
@@ -309,6 +380,7 @@ export function Landing() {
           <Gallery />
         </div>
       )}
+      {!loading && latestSettled && <LatestSettled round={latestSettled} />}
       {!loading && <Winners />}
       <section className="section">
         <div className="section-heading">
@@ -322,7 +394,7 @@ export function Landing() {
             <RoundCard key={r.id} round={r} />
           ))}
         </div>
-        {!loading && !error && openRounds.length === 0 && (
+        {!loading && !error && openRounds.length === 0 && !latestSettled && (
           <Empty title="No open bounties yet.">
             <p>
               Only funded, public rounds appear here. Private drafts stay
@@ -389,6 +461,7 @@ export function Arena({ archive = false }: { archive?: boolean }) {
     );
   const cards = filtered.filter((r) => r.state === "open"),
     compact = filtered.filter((r) => r.state !== "open");
+  const latestPaid = !archive ? latestSettledRound(rounds) : null;
   return (
     <div className="page arena-desktop">
       <div className="intro">
@@ -502,8 +575,23 @@ export function Arena({ archive = false }: { archive?: boolean }) {
           <p>
             {query || filter !== "all"
               ? "Try a different search or clear your filters."
-              : "Only confirmed public rounds appear here. Check back after a creator funds a round."}
+              : latestPaid
+                ? "No round is open right now. The newest confirmed Paid result and the full archive stay available."
+                : "Only confirmed public rounds appear here. Check back after a creator funds a round."}
           </p>
+          {!query && filter === "all" && latestPaid && (
+            <p>
+              <Link
+                className="button primary"
+                href={href(`/apps/bounties/${latestPaid.id}/leaderboard`)}
+              >
+                See the latest settled result <Arrow />
+              </Link>{" "}
+              <Link className="button outline" href={href("/apps/archive")}>
+                Results archive <Arrow />
+              </Link>
+            </p>
+          )}
           {(query || filter !== "all") && (
             <Link
               className="button outline"

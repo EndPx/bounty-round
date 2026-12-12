@@ -384,9 +384,15 @@ export function RoundDetail({
                     : "Inspect this round with your agent"}
               </span>
             </div>
-            <Link className="button outline" href={href("/guide")}>
-              Signer guide
-            </Link>
+            {round.state === "paid" || round.state === "refunded" ? (
+              <a className="button outline" href="#receipts">
+                Inspect receipt
+              </a>
+            ) : (
+              <Link className="button outline" href={href("/guide")}>
+                Signer guide
+              </Link>
+            )}
             <BountyPrompt round={round} compact />
           </div>
         </div>

@@ -3264,3 +3264,124 @@ footer a {
     font-size: 13px;
   }
 }
+
+/* Item 41 desktop-first revision (isolated): mobile notice gate, latest
+   settled lead when Open is empty, hero action row, guide account facts.
+   Scoped to new class names so the rules above stay untouched. */
+.mobile-notice {
+  display: none;
+}
+@media (max-width: 979px) {
+  body:has(> .mobile-notice) > :not(.mobile-notice) {
+    display: none !important;
+  }
+  .mobile-notice {
+    display: flex;
+    min-height: 100vh;
+    min-height: 100dvh;
+    align-items: center;
+    justify-content: center;
+    padding: 32px 20px;
+    background: var(--bg);
+    color: var(--text);
+    text-align: center;
+  }
+  .mobile-notice-card {
+    max-width: 360px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 18px;
+  }
+  .mobile-notice-card h1 {
+    font-size: 32px;
+    margin: 0;
+  }
+  .mobile-notice-card p {
+    margin: 0;
+    color: var(--muted);
+    font-size: 16px;
+  }
+  .mobile-notice-card strong {
+    color: var(--mint);
+  }
+  .mobile-notice-tip {
+    background: var(--raised);
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    padding: 14px 20px;
+    color: var(--text) !important;
+    font-size: 14px !important;
+  }
+}
+.arena-hero-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+.latest-settled-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.65fr) minmax(0, 1fr);
+  gap: 24px;
+  align-items: start;
+}
+.latest-settled-card {
+  padding: 12px;
+  overflow: hidden;
+  min-width: 0;
+}
+.latest-settled-card .artwork {
+  height: 210px;
+  min-height: 0;
+}
+.latest-settled-body {
+  padding: 20px 12px 8px;
+}
+.latest-settled-body h2 {
+  font-size: 30px;
+  margin: 14px 0 10px;
+  overflow-wrap: anywhere;
+}
+.latest-settled-body > p {
+  font-size: 14px;
+}
+.latest-settled-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  border-top: 1px solid var(--border);
+  padding-top: 14px;
+  margin-top: 16px;
+  font-size: 13px;
+  color: var(--muted);
+}
+.latest-settled-meta strong {
+  color: var(--mint);
+  font-family: var(--display);
+}
+.latest-settled-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  border-top: 1px solid var(--border);
+  padding-top: 16px;
+  margin-top: 18px;
+}
+.latest-settled-actions .button {
+  min-height: 48px;
+}
+.account-facts {
+  margin-top: 24px;
+}
+@media (min-width: 1024px) {
+  .latest-settled-card .artwork {
+    height: 240px;
+  }
+}
+@media (max-width: 1023px) {
+  .latest-settled-grid {
+    grid-template-columns: 1fr;
+  }
+}

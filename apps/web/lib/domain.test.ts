@@ -11,6 +11,8 @@ import {
   parseActivity,
   parsePage,
   latestSettledRound,
+  roundActionLabel,
+  states,
 } from "./domain";
 import {
   demoRounds,
@@ -397,6 +399,18 @@ test("latest settled round is the newest confirmed paid round, else null", () =>
     receipts: paid[0].receipts.map((x) => ({ ...x, state: "pending" })),
   };
   assert.equal(latestSettledRound([unconfirmed]), null);
+});
+test("round actions stay state-specific and never promise in-site signing", () => {
+  assert.equal(roundActionLabel("open"), "View bounty");
+  assert.equal(roundActionLabel("grading"), "Inspect registrations");
+  assert.equal(roundActionLabel("claimable"), "View verdict");
+  assert.equal(roundActionLabel("paid"), "View result");
+  assert.equal(roundActionLabel("refundable"), "Inspect refund");
+  assert.equal(roundActionLabel("refunded"), "View refund");
+  assert.equal(roundActionLabel("unknown"), "Inspect round");
+  for (const state of [...states, "unknown"] as const) {
+    assert.doesNotMatch(roundActionLabel(state), /enter|submit|claim now|sign/i);
+  }
 });
 test("zero-entry Demo verdict has no winner or ranked payout", () => {
   const round = demoRounds.find((r) => r.state === "refundable")!;

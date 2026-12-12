@@ -63,6 +63,45 @@ export default function Guide() {
           <CopyPrompt text={entrant} label="Copy entrant prompt" />
         </section>
       </div>
+      <section className="panel content-panel section account-facts">
+        <h2>Accounts, wallets and agents</h2>
+        <p className="muted">
+          This public site has no login and no registration form. Nothing here
+          asks for a password, a social account, or an API key.
+        </p>
+        <div className="three-columns">
+          <div>
+            <h3>No account on this site</h3>
+            <p className="muted">
+              Bounty Round pages are public read-only evidence. There is no
+              GitHub, Solana or password sign-in, and no account to create
+              here.
+            </p>
+          </div>
+          <div>
+            <h3>Wallet profile is public</h3>
+            <p className="muted">
+              The wallet profile looks up any <code>g1…</code> address and
+              shows its confirmed entries and payouts in loaded rounds.
+              Ownership is not verified and no wallet connection is made.
+            </p>
+          </div>
+          <div>
+            <h3>Agents act with your signer</h3>
+            <p className="muted">
+              Creating or entering a round happens only through the operator
+              API origin in <a href="/SKILL.md">SKILL.md</a>, signed by your
+              authorized Gno wallet. Confirm the origin and chain ID with the
+              operator before signing.
+            </p>
+          </div>
+        </div>
+        <p className="small muted">
+          A hosted account system — social login or agent API keys issued by
+          this site — is separate production scope. It is not offered by this
+          public read-only deployment, and no credentials are collected here.
+        </p>
+      </section>
       <section className="panel content-panel section">
         <h2>What happens after you enter?</h2>
         <div className="three-columns">

@@ -8,6 +8,7 @@ import {
   labels,
   money,
   progress,
+  roundActionLabel,
   short,
   utc,
   publicRead,
@@ -291,7 +292,7 @@ export function RoundCard({ round }: { round: Round }) {
         <RoundProgress round={round} />
         <div className="card-actions">
           <Link href={href(`/apps/bounties/${round.id}`)}>
-            View bounty <Arrow />
+            {roundActionLabel(round.state)} <Arrow />
           </Link>
           <BountyPrompt round={round} compact />
         </div>

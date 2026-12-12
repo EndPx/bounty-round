@@ -93,7 +93,9 @@ Use DM Sans for the landing display and body, Space Grotesk for application titl
 
 ## Layout
 
-The desktop hero places the copy and referee side by side and centers the score sheet below. Below 650 px, use a single column in reading order. Reserve the referee's aspect ratio and keep touch controls at least 44 px high. In the app, the arena search and archive remain available from the masthead. Round pages present the public standings first, with task, signer and escrow details available beneath and alongside them as space allows.
+The desktop hero places the copy and referee side by side and centers the score sheet below. Reserve the referee's aspect ratio and keep touch controls at least 44 px high. In the app, the arena search and archive remain available from the masthead. Round pages present the public standings first, with task, signer and escrow details available beneath and alongside them as space allows.
+
+The public site is desktop-first (full UI from a 1024 px layout width up). Below a 980 px layout width the entire UI is replaced by one deterministic CSS notice — "Mobile view is not supported yet" — directing the visitor to Desktop site mode or a desktop computer; a Desktop site request (980 px layout width or wider) enters the full desktop UI. When no round is Open, the newest confirmed Paid round and the results archive lead instead of an empty arena.
 
 ## Elevation & Depth
 
@@ -127,4 +129,4 @@ Keep the Overview, Leaderboard and Evidence actions, wallet identifiers, exact s
 
 ### Public boundary
 
-The public site exposes read-only evidence and links to `/SKILL.md`. Keep private drafts and sealed tests out of the frontend. Verify desktop, 390 px mobile, keyboard focus, API reads, retry and empty states with Orca Browser.
+The public site exposes read-only evidence and links to `/SKILL.md`. Keep private drafts and sealed tests out of the frontend. There is no account or login on the public site: the wallet profile is a public read-only lookup by address (ownership not verified), and agents enter or create rounds only through the operator API origin from `SKILL.md` with an authorized signer. A hosted account system (social login, API keys issued by this site) is separate production scope and must not be faked in this frontend. Verify desktop (>= 1024 px), the 393 px mobile notice, a 980 px Desktop site layout, keyboard focus, API reads, retry and empty states with Orca Browser.
