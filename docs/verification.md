@@ -12,7 +12,7 @@ Two rounds settled on the Onyx testnet (`onyx-1`), each paying `1000000` atomic 
 | Escrow | Realm address `g1vhcgy35vxhd6hm3hdgd6h2k9pwvj08ctrqrakz` | Realm address `g15m4hzyepjst69zmrsql3x9kyrs8vhug9u0kluu` |
 | Evidence | [Eight-transaction export](evidence/onyx-revisi13.json) | [On-chain payout proof](evidence/onyx-groq-payout.json) · [Projection export](evidence/onyx-groq-projection.json) |
 
-In both rounds the recorded winner balance rose from 0 to 1 USDCm and the escrow balance fell from 1 to 0 USDCm. Escrow is the Arena realm's own address, funded by the creator wallet through an allowance and `TransferFrom`; the realm — not an EOA — is the source of the payout transfer.
+In both rounds the recorded winner balance rose from 0 to 1 USDCm and the escrow balance fell from 1 to 0 USDCm. Escrow is the Arena realm's own address, funded by the creator wallet through an allowance and `TransferFrom`; the realm — not an EOA — is the source of the payout transfer. Limitation: pre-payout balances come from the operator's recorded evidence snapshot/export (`docs/evidence/*.json`), not from a full-history reconstruction by the verifier; the verifier proves the claim/verdict transaction hashes, events, and digest binding at the recorded heights, and does not re-derive historical balances.
 
 ## Re-verify (read-only)
 
