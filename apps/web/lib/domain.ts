@@ -122,6 +122,26 @@ export function earnings(rounds: Round[], wallet: string): string {
     .reduce((sum, r) => sum + BigInt(atomic(r.prize.amountAtomic)), 0n)
     .toString();
 }
+// Newest confirmed payout first: the public API does not order rounds by
+// settlement time, so the claim schedule is the available recency signal.
+export function latestSettledRound(rounds: Round[]): Round | null {
+  let best: Round | null = null;
+  let bestTime = -Infinity;
+  for (const r of rounds) {
+    if (
+      r.state !== "paid" ||
+      !r.winnerWallet ||
+      !r.receipts.some((x) => x.kind === "claim" && x.state === "confirmed")
+    )
+      continue;
+    const t = Date.parse(r.claimAt) || Date.parse(r.cutoffAt) || 0;
+    if (!best || t > bestTime) {
+      best = r;
+      bestTime = t;
+    }
+  }
+  return best;
+}
 export function progress(
   start: string | undefined,
   cutoff: string,

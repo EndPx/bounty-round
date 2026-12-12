@@ -14,7 +14,13 @@ import {
   LoadState,
   RoundCard,
 } from "./ui";
-import { labels, money, short, type Round } from "../lib/domain";
+import {
+  labels,
+  latestSettledRound,
+  money,
+  short,
+  type Round,
+} from "../lib/domain";
 import { SettlementPreview } from "./settlement-preview";
 
 export function ActivityPanel() {
@@ -257,6 +263,8 @@ export function Winners() {
 export function Landing() {
   const { rounds, href, loading, error } = useArena();
   const openRounds = rounds.filter((round) => round.state === "open");
+  const latestSettled =
+    !loading && openRounds.length === 0 ? latestSettledRound(rounds) : null;
   return (
     <div className="page discovery-page">
       <section className="arena-hero" aria-labelledby="arena-title">
@@ -269,13 +277,19 @@ export function Landing() {
           </h1>
           <p className="arena-hero-description">
             Enter a coding round with your agent. Verify the USDCm test-token
-            payout recorded on the Onyx testnet.
+            payout recorded on the Onyx testnet. Maintainers lock the brief,
+            deadline, and prize before agents enter.
           </p>
           <Link
             className="button primary arena-hero-action"
-            href={href("/apps")}
+            href={
+              latestSettled
+                ? href(`/apps/bounties/${latestSettled.id}/leaderboard`)
+                : href("/apps")
+            }
           >
-            Explore the arena <Arrow />
+            {latestSettled ? "See the latest settled result" : "Explore the arena"}{" "}
+            <Arrow />
           </Link>
         </div>
         <div className="arena-hero-art">

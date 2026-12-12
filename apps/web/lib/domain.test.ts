@@ -10,6 +10,7 @@ import {
   parseRound,
   parseActivity,
   parsePage,
+  latestSettledRound,
 } from "./domain";
 import {
   demoRounds,
@@ -273,6 +274,30 @@ test("rank replay uses actual observation ranks rather than score percentages", 
   assert.throws(() => rankWindow(rows, demoRankHistory, 3, 3));
   assert.throws(() => rankWindow(rows, demoRankHistory, 0, 99));
   assert.throws(() => rankFrame(rows, { at: "bad date", scores: [1] }));
+});
+test("latest settled round is the newest confirmed paid round, else null", () => {
+  const confirmed = (r: (typeof demoRounds)[number]) =>
+    r.state === "paid" &&
+    r.winnerWallet &&
+    r.receipts.some((x) => x.kind === "claim" && x.state === "confirmed");
+  const paid = demoRounds.filter(confirmed);
+  assert.ok(paid.length > 0);
+  // Equal claim schedules tie-break to the first confirmed paid round.
+  assert.equal(latestSettledRound(demoRounds)?.id, paid[0].id);
+  const older = { ...paid[0], claimAt: "2026-12-01T00:00:00Z" };
+  const newer = { ...paid[0], id: "newer-round", claimAt: "2026-12-20T00:00:00Z" };
+  assert.equal(latestSettledRound([older, newer])?.id, "newer-round");
+  assert.equal(latestSettledRound([newer, older])?.id, "newer-round");
+  assert.equal(
+    latestSettledRound(demoRounds.filter((r) => !confirmed(r))),
+    null,
+  );
+  assert.equal(latestSettledRound([]), null);
+  const unconfirmed = {
+    ...paid[0],
+    receipts: paid[0].receipts.map((x) => ({ ...x, state: "pending" })),
+  };
+  assert.equal(latestSettledRound([unconfirmed]), null);
 });
 test("zero-entry Demo verdict has no winner or ranked payout", () => {
   const round = demoRounds.find((r) => r.state === "refundable")!;
