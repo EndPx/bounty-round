@@ -40,6 +40,35 @@ func TestPublicOnlyWithMissingConfiguration(t *testing.T) {
 	}
 }
 
+func TestReplayedOnyxProjectionCarriesArtwork(t *testing.T) {
+	if os.Getenv("ARENA_PUBLIC_DATABASE_URL") == "" {
+		t.Skip("run scripts/test-onyx-projection.sh for disposable PostgreSQL")
+	}
+	// The synthetic fixture round (id 10000000-…00aa, ordered before the
+	// legacy fixture round) was replayed from a payload whose round carries
+	// artwork; the read-only API must serve it verbatim in both detail and
+	// list. The legacy fixture round has no artwork field and must still
+	// serve (frontend falls back to the default).
+	detail := request(t, Handler, "GET", "/api/public/bounties/10000000-0000-4000-8000-0000000000aa", 200)
+	if !strings.Contains(detail, `"artwork":"receipt-parser"`) {
+		t.Errorf("detail lost creator artwork: %s", detail)
+	}
+	list := request(t, Handler, "GET", "/api/public/bounties", 200)
+	if !strings.Contains(list, `"artwork":"receipt-parser"`) {
+		t.Errorf("list lost creator artwork: %s", list)
+	}
+	// The creator-uploaded PNG fixture (id 10000000-...00ab) likewise carries
+	// its stored versioned CDN reference verbatim; the read-only API never
+	// rewrites it.
+	cloudDetail := request(t, Handler, "GET", "/api/public/bounties/10000000-0000-4000-8000-0000000000ab", 200)
+	if !strings.Contains(cloudDetail, `"artworkUrl":"https://res.cloudinary.com/gnome-round-fixture/image/upload/v42/bounty-artwork/v1/10000000-0000-4000-8000-0000000000ab/creator-artwork-fixture.png"`) {
+		t.Errorf("detail lost creator artworkUrl: %s", cloudDetail)
+	}
+	if !strings.Contains(list, `"artworkUrl":"https://res.cloudinary.com/gnome-round-fixture/image/upload/v42/`) {
+		t.Errorf("list lost creator artworkUrl: %s", list)
+	}
+}
+
 func TestReplayedOnyxProjection(t *testing.T) {
 	if os.Getenv("ARENA_PUBLIC_DATABASE_URL") == "" {
 		t.Skip("run scripts/test-onyx-projection.sh for disposable PostgreSQL")

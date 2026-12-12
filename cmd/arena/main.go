@@ -9,6 +9,8 @@ import (
 	"net/http"
 	"net/url"
 	"os"
+	"regexp"
+	"strings"
 	"time"
 
 	"github.com/EndPx/gnome-tavern-coding-arena/api"
@@ -35,6 +37,24 @@ func main() {
 		OperatorToken: env("ARENA_OPERATOR_TOKEN"), RunnerToken: env("ARENA_RUNNER_TOKEN"),
 		RuntimeDigest: os.Getenv("ARENA_RUNTIME_DIGEST"),
 		PrivateDemo:   os.Getenv("ARENA_PRIVATE_DEMO") == "1",
+		// Creator PNG upload is optional. Names only are checked here; no
+		// Cloudinary call is made at startup and no value is logged.
+		CloudinaryCloudName: os.Getenv("CLOUDINARY_CLOUD_NAME"),
+		CloudinaryAPIKey:    os.Getenv("CLOUDINARY_API_KEY"),
+		CloudinaryAPISecret: os.Getenv("CLOUDINARY_API_SECRET"),
+	}
+	cloudinaryNames := []string{cfg.CloudinaryCloudName, cfg.CloudinaryAPIKey, cfg.CloudinaryAPISecret}
+	cloudinarySet := 0
+	for _, value := range cloudinaryNames {
+		if strings.TrimSpace(value) != "" {
+			cloudinarySet++
+		}
+	}
+	if cloudinarySet != 0 && cloudinarySet != len(cloudinaryNames) {
+		log.Fatal("CLOUDINARY_CLOUD_NAME, CLOUDINARY_API_KEY and CLOUDINARY_API_SECRET must be set together or all left unset")
+	}
+	if cloudinarySet == len(cloudinaryNames) && !regexp.MustCompile(`^[a-z0-9][a-z0-9_-]*$`).MatchString(cfg.CloudinaryCloudName) {
+		log.Fatal("CLOUDINARY_CLOUD_NAME must be a lowercase Cloudinary cloud name")
 	}
 	if chain := os.Getenv("ARENA_DEMO_CHAIN"); chain != "" {
 		if chain != "onyx-1" || cfg.RuntimeDigest == "" {

@@ -33,6 +33,11 @@ type Config struct {
 	// Empty preserves the legacy fixture harness. Local gVisor runs pin this digest.
 	RuntimeDigest string
 	PrivateDemo   bool
+	// Server-side Cloudinary credentials (names checked in cmd/arena).
+	// All three empty disables creator PNG upload and keeps bundled artwork.
+	// CloudinaryUploadURL is a test seam for a local fake endpoint only.
+	CloudinaryCloudName, CloudinaryAPIKey, CloudinaryAPISecret string
+	CloudinaryUploadURL                                        string
 }
 
 type Server struct {
@@ -40,6 +45,7 @@ type Server struct {
 	cfg          Config
 	chain        Chain
 	arena, token string
+	cloudinary   *http.Client
 }
 
 type apiError struct {
@@ -55,7 +61,7 @@ func missing() error                  { return apiError{404, "NOT_FOUND", "Resou
 type action func(*gin.Context, *sql.Tx) (int, any, error)
 
 func New(db *sql.DB, cfg Config, chain Chain) *gin.Engine {
-	s := &Server{db: db, cfg: cfg, chain: chain, arena: Arena, token: Token}
+	s := &Server{db: db, cfg: cfg, chain: chain, arena: Arena, token: Token, cloudinary: &http.Client{Timeout: artworkCloudinaryTimeout}}
 	if cfg.ChainID == "onyx-1" {
 		const prefix = "gno.land/r/g1029n6mj9avr3tuzmu2ug7k0yx4rsqa7tg069jj/"
 		s.arena, s.token = prefix+"arena", prefix+"mockusdc"
@@ -71,7 +77,7 @@ func New(db *sql.DB, cfg Config, chain Chain) *gin.Engine {
 	})
 	r.GET("/SKILL.md", func(c *gin.Context) { c.Data(200, "text/markdown; charset=utf-8", skill) })
 	r.GET("/v1/challenge-types", func(c *gin.Context) {
-		c.JSON(200, gin.H{"items": []gin.H{{"objective": "code-score", "runtimes": []string{"javascript"}, "template": Checker, "maxSourceBytes": 65536, "maxExamples": 20, "exampleSchema": gin.H{"input": "JSON value", "output": "JSON value"}}}})
+		c.JSON(200, gin.H{"items": []gin.H{{"objective": "code-score", "runtimes": []string{"javascript"}, "template": Checker, "maxSourceBytes": 65536, "maxExamples": 20, "exampleSchema": gin.H{"input": "JSON value", "output": "JSON value"}}}, "artworkOptions": artworkOptions, "capabilities": gin.H{"artworkBundled": true, "artworkCloudinaryUpload": s.artworkUploadCapability()}})
 	})
 	v := r.Group("/v1")
 	if cfg.PrivateDemo {
@@ -84,6 +90,7 @@ func New(db *sql.DB, cfg Config, chain Chain) *gin.Engine {
 	}
 	v.POST("/bounty-drafts", s.handle(s.createDraft))
 	v.GET("/bounty-drafts/:id", s.handle(s.draftStatus))
+	v.POST("/bounty-drafts/:id/artwork-upload", s.requireDraftBearer, s.handle(s.uploadArtwork))
 	v.POST("/bounty-drafts/:id/revisions", s.handle(s.revise))
 	v.POST("/bounty-drafts/:id/revisions/:version/submit-review", s.handle(s.submit))
 	v.GET("/bounty-drafts/:id/revisions/:version/revoke-intent", s.handle(s.revokeIntent))
@@ -112,7 +119,11 @@ func New(db *sql.DB, cfg Config, chain Chain) *gin.Engine {
 
 func (s *Server) handle(fn action) gin.HandlerFunc {
 	return func(c *gin.Context) {
-		c.Request.Body = http.MaxBytesReader(c.Writer, c.Request.Body, 262144)
+		limit := int64(262144)
+		if strings.HasSuffix(c.Request.URL.Path, "/artwork-upload") {
+			limit = maxArtworkBytes + artworkMultipartOverhead
+		}
+		c.Request.Body = http.MaxBytesReader(c.Writer, c.Request.Body, limit)
 		ctx, cancel := context.WithTimeout(c.Request.Context(), 12*time.Second)
 		defer cancel()
 		c.Request = c.Request.WithContext(ctx)

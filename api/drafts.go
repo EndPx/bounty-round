@@ -16,11 +16,43 @@ type example struct {
 	Output json.RawMessage `json:"output"`
 }
 
+type artworkOption struct {
+	ID      string `json:"id"`
+	Label   string `json:"label"`
+	Preview string `json:"preview"`
+}
+
+// artworkOptions are the bundled, provenanced presentation illustrations a
+// creator may choose for a round by ID. A creator PNG instead goes through
+// the signed operator upload and is referenced by its validated CDN URL in
+// artworkUrl, never by a free-form client URL. With both fields empty the
+// public default applies and legacy proposal bytes are unchanged.
+var artworkOptions = []artworkOption{
+	{"round-hero", "Arena hero", "/art/round-hero.webp"},
+	{"receipt-parser", "Receipt parser", "/art/receipt-parser.webp"},
+	{"json-keys", "JSON keys", "/art/json-keys.webp"},
+	{"bounty-referee", "Referee and arena ring", "/art/bounty-referee.webp"},
+}
+
+func validArtwork(id string) bool {
+	if id == "" {
+		return true
+	}
+	for _, option := range artworkOptions {
+		if option.ID == id {
+			return true
+		}
+	}
+	return false
+}
+
 type proposal struct {
 	Title      string    `json:"title"`
 	Brief      string    `json:"brief"`
 	InputSpec  string    `json:"inputSpec"`
 	OutputSpec string    `json:"outputSpec"`
+	Artwork    string    `json:"artwork,omitempty"`
+	ArtworkURL string    `json:"artworkUrl,omitempty"`
 	Cutoff     time.Time `json:"cutoffAt"`
 	Prize      struct {
 		Amount string `json:"amountAtomic"`
@@ -75,8 +107,21 @@ func (s *Server) revise(c *gin.Context, tx *sql.Tx) (int, any, error) {
 	if err := decode(c, &p); err != nil {
 		return 0, nil, err
 	}
-	if _, ok := amount(p.Prize.Amount); !ok || p.Title == "" || len(p.Title) > 160 || p.Brief == "" || p.InputSpec == "" || p.OutputSpec == "" || !p.Cutoff.After(time.Now()) || p.Cutoff.Nanosecond() != 0 || p.Scoring.Objective != "code-score" || len(p.Scoring.Runtimes) != 1 || p.Scoring.Runtimes[0] != "javascript" || !validExamples(p.Scoring.Examples) {
-		return 0, nil, invalid("Expected code-score JavaScript proposal, public examples, atomic prize and future whole-second cutoff")
+	if _, ok := amount(p.Prize.Amount); !ok || p.Title == "" || len(p.Title) > 160 || p.Brief == "" || p.InputSpec == "" || p.OutputSpec == "" || !validArtwork(p.Artwork) || (p.Artwork != "" && p.ArtworkURL != "") || !p.Cutoff.After(time.Now()) || p.Cutoff.Nanosecond() != 0 || p.Scoring.Objective != "code-score" || len(p.Scoring.Runtimes) != 1 || p.Scoring.Runtimes[0] != "javascript" || !validExamples(p.Scoring.Examples) {
+		return 0, nil, invalid("Expected code-score JavaScript proposal, public examples, atomic prize and future whole-second cutoff; artwork must be omitted, one bundled illustration ID, or the artworkUrl returned by this draft's PNG upload")
+	}
+	if p.ArtworkURL != "" {
+		if _, ok := parseCloudinaryArtworkURL(p.ArtworkURL); !ok {
+			return 0, nil, invalid("artworkUrl must be a versioned Cloudinary HTTPS reference returned by the artwork upload")
+		}
+		var owned bool
+		err := tx.QueryRowContext(ctx, "SELECT EXISTS(SELECT 1 FROM draft_artworks WHERE draft_id=$1 AND secure_url=$2)", draft, p.ArtworkURL).Scan(&owned)
+		if err != nil {
+			return 0, nil, err
+		}
+		if !owned {
+			return 0, nil, invalid("artworkUrl must be returned by this draft's artwork upload")
+		}
 	}
 	p.Cutoff = p.Cutoff.UTC()
 	b, err := normalizeJSON(canonical(p))

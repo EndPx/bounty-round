@@ -15,10 +15,12 @@ import {
   RoundCard,
 } from "./ui";
 import {
+  cloudinaryArtworkUrl,
   labels,
   latestSettledRound,
   money,
   roundActionLabel,
+  roundArtworkSrc,
   short,
   utc,
   type Round,
@@ -104,6 +106,11 @@ function Gallery() {
         <div className="hero-art">
           <Artwork
             name={index === 0 ? "round-hero" : round?.artwork}
+            src={
+              index === 0
+                ? undefined
+                : cloudinaryArtworkUrl(round?.artworkUrl)
+            }
             priority
           />
           {motion && (
@@ -187,7 +194,11 @@ function Gallery() {
                     onClick={() => setIndex(i)}
                   >
                     <Image
-                      src={`/art/${i === 0 ? "round-hero" : r.artwork || "round-hero"}.webp`}
+                      src={roundArtworkSrc(
+                        i === 0
+                          ? { artwork: "round-hero" }
+                          : { artwork: r.artwork, artworkUrl: r.artworkUrl },
+                      )}
                       alt=""
                       width={72}
                       height={44}
@@ -236,7 +247,7 @@ export function Winners() {
                 href={href(`/apps/bounties/${r.id}`)}
               >
                 <Image
-                  src={`/art/${r.artwork || "round-hero"}.webp`}
+                  src={roundArtworkSrc(r)}
                   width={100}
                   height={82}
                   alt=""

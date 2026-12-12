@@ -12,6 +12,7 @@ import {
   short,
   utc,
   publicRead,
+  cloudinaryArtworkUrl,
   type Round,
   type State,
 } from "../lib/domain";
@@ -198,23 +199,30 @@ export function LoadState() {
 }
 export function Artwork({
   name = "round-hero",
+  src,
   className = "",
   priority = false,
 }: {
   name?: string;
+  /** Validated creator-uploaded CDN image; overrides the bundled WebP. */
+  src?: string;
   className?: string;
   priority?: boolean;
 }) {
   return (
     <div className={`artwork ${className}`}>
       <Image
-        src={`/art/${name}.webp`}
+        src={src || `/art/${name}.webp`}
         alt={
-          name === "json-keys"
-            ? "Glass JSON key forms arranged on a dark teal platform"
-            : name === "receipt-parser"
-              ? "Illuminated receipt and code objects representing a parsing task"
-              : "An illuminated code capsule beside a trophy and score panels"
+          src
+            ? "Creator-chosen round artwork"
+            : name === "json-keys"
+              ? "Glass JSON key forms arranged on a dark teal platform"
+              : name === "receipt-parser"
+                ? "Illuminated receipt and code objects representing a parsing task"
+                : name === "bounty-referee"
+                  ? "A lavender robot referee holding a lime checkmark inside the arena ring"
+                  : "An illuminated code capsule beside a trophy and score panels"
         }
         fill
         sizes="(max-width: 700px) 100vw, (max-width: 1000px) 60vw, 800px"
@@ -272,7 +280,7 @@ export function RoundCard({ round }: { round: Round }) {
         href={href(`/apps/bounties/${round.id}`)}
         aria-label={`View ${round.title}`}
       >
-        <Artwork name={round.artwork} />
+        <Artwork name={round.artwork} src={cloudinaryArtworkUrl(round.artworkUrl)} />
       </Link>
       <div className="card-body">
         <div className="between">

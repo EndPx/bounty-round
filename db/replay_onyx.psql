@@ -1,4 +1,8 @@
 \set ON_ERROR_STOP on
+-- The payload round is served verbatim by the read-only API. For rounds whose
+-- creator chose an illustration, copy artwork and artworkUrl from the operator
+-- round payload (additive; omit them for legacy rounds — the frontend then
+-- shows the default hero). Settled payloads are never rewritten to add one.
 BEGIN;
 WITH input(payload) AS (VALUES (:'projection'::jsonb))
 INSERT INTO public.onyx_round_projections AS existing (id, round_id, payout_tx_hash, payload)

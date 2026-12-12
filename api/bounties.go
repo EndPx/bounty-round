@@ -17,7 +17,7 @@ WHEN b.state='claimable' AND b.claim_at<=now() THEN 'refundable' ELSE b.state EN
 const roundJSON = `SELECT b.id, ` + publicState + ` AS state,
 jsonb_build_object('id',b.id,'onchainBountyId',b.onchain_bounty_id,'revision',r.version,'state',` + publicState + `,
 'chainId',b.chain_id,'realmPath',b.realm_path,'title',r.proposal_json->'title','brief',r.proposal_json->'brief',
-'inputSpec',r.proposal_json->'inputSpec','outputSpec',r.proposal_json->'outputSpec','scoring',r.proposal_json->'scoring',
+'inputSpec',r.proposal_json->'inputSpec','outputSpec',r.proposal_json->'outputSpec','artwork',r.proposal_json->'artwork','artworkUrl',r.proposal_json->'artworkUrl','scoring',r.proposal_json->'scoring',
 'scoringObjective','code-score','manifestSha256',r.manifest_sha256,'graderPackageSha256',p.package_sha256,
 'finalCasesCommitment',p.final_cases_commitment,'cutoffAt',b.cutoff_at,'gradingAt',b.grading_at,'claimAt',b.claim_at,
 'prize',jsonb_build_object('tokenPath',b.prize_token_path,'symbol','USDCm','decimals',6,'amountAtomic',b.prize_amount_atomic::text),

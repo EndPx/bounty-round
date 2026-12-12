@@ -1215,6 +1215,51 @@ th:first-child {
   font-family: var(--display);
   font-size: 14px;
 }
+.artwork-options {
+  margin: 20px 0;
+  padding: 0;
+  border: 0;
+}
+.artwork-options legend {
+  margin: 0 0 8px;
+  font-family: var(--display);
+  font-size: 18px;
+  font-weight: 700;
+}
+.artwork-choice {
+  display: grid;
+  grid-template-columns: auto 120px 1fr;
+  align-items: center;
+  gap: 12px;
+  margin-top: 10px;
+  cursor: pointer;
+}
+.artwork-choice input {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--cyan);
+}
+.artwork-choice img {
+  width: 120px;
+  height: auto;
+  border-radius: 12px;
+  object-fit: cover;
+  aspect-ratio: 5 / 3;
+}
+.artwork-choice small {
+  display: block;
+  color: var(--muted);
+}
+.artwork-choice:focus-within {
+  outline: 2px solid var(--text);
+  outline-offset: 6px;
+  border-radius: 12px;
+}
+.artwork-choice:has(input:checked) {
+  outline: 2px solid var(--cyan);
+  outline-offset: 6px;
+  border-radius: 12px;
+}
 .prompt-preview {
   max-height: 240px;
   overflow: auto;

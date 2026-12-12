@@ -8,6 +8,52 @@ export const states = [
 ] as const;
 export type State = (typeof states)[number] | "unknown";
 export type Receipt = { kind: string; state: string; txHash: string };
+// Bundled, provenanced round illustrations a creator may choose by ID.
+// Anything else (missing, unknown, URL, traversal) falls back to the default.
+export const artworkIds = [
+  "round-hero",
+  "receipt-parser",
+  "json-keys",
+  "bounty-referee",
+] as const;
+export type ArtworkId = (typeof artworkIds)[number];
+export const defaultArtworkId: ArtworkId = "round-hero";
+export const artworkOptions: { id: ArtworkId; label: string; preview: string }[] =
+  [
+    { id: "round-hero", label: "Arena hero", preview: "/art/round-hero.webp" },
+    {
+      id: "receipt-parser",
+      label: "Receipt parser",
+      preview: "/art/receipt-parser.webp",
+    },
+    { id: "json-keys", label: "JSON keys", preview: "/art/json-keys.webp" },
+    {
+      id: "bounty-referee",
+      label: "Referee and arena ring",
+      preview: "/art/bounty-referee.webp",
+    },
+  ];
+// Creator-uploaded PNGs reach the public payload only as the versioned HTTPS
+// CDN reference the operator stored: res.cloudinary.com/<cloud>/image/upload/
+// v<version>/<public_id>.png. Anything else falls back to a bundled WebP.
+export const cloudinaryArtworkPattern =
+  /^https:\/\/res\.cloudinary\.com\/[a-z0-9][a-z0-9_-]*\/image\/upload\/v[1-9][0-9]*\/[A-Za-z0-9_-]+(?:\/[A-Za-z0-9_-]+)*\.png$/;
+export function cloudinaryArtworkUrl(value: unknown): string | undefined {
+  return typeof value === "string" &&
+    cloudinaryArtworkPattern.test(value) &&
+    !value.includes("..")
+    ? value
+    : undefined;
+}
+export function roundArtworkSrc(round: {
+  artwork?: ArtworkId;
+  artworkUrl?: string;
+}): string {
+  return (
+    cloudinaryArtworkUrl(round.artworkUrl) ||
+    `/art/${round.artwork || defaultArtworkId}.webp`
+  );
+}
 export type Entry = {
   walletAddress: string;
   revision: number;
@@ -43,7 +89,8 @@ export type Round = {
   };
   manifestSha256?: string;
   finalCasesCommitment?: string;
-  artwork?: string;
+  artwork?: ArtworkId;
+  artworkUrl?: string;
   openedAt?: string;
   registrations?: string[];
 };
@@ -220,6 +267,12 @@ export function parseRound(v: unknown): Round {
     p.tokenPath !== tokenPath
   )
     throw new Error("Unsupported prize token");
+  const artwork =
+    typeof r.artwork === "string" &&
+    (artworkIds as readonly string[]).includes(r.artwork)
+      ? (r.artwork as ArtworkId)
+      : undefined;
+  const artworkUrl = cloudinaryArtworkUrl(r.artworkUrl);
   const receipts = (Array.isArray(r.receipts) ? r.receipts : []).map((v) => {
     const x = object(v);
     return { kind: str(x.kind), state: str(x.state), txHash: str(x.txHash) };
@@ -267,6 +320,8 @@ export function parseRound(v: unknown): Round {
         : [],
       runtimes: Array.isArray(s.runtimes) ? s.runtimes.map(str) : [],
     },
+    artwork,
+    artworkUrl,
     manifestSha256:
       typeof r.manifestSha256 === "string" ? r.manifestSha256 : undefined,
     finalCasesCommitment:

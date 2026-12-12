@@ -1,4 +1,4 @@
-import type { Round, Report, Activity, State } from "./domain";
+import type { Round, Report, Activity, ArtworkId, State } from "./domain";
 import type { RankObservation } from "./rank-history";
 // Test-only fixtures. Runtime components must never import this module;
 // the public site reads exclusively from the Onyx testnet API.
@@ -15,7 +15,7 @@ const make = (
   title: string,
   state: State,
   amount: string,
-  art: string,
+  art: ArtworkId,
   entries: number,
 ): Round => ({
   id: `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`,

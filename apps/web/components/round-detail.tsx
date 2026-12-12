@@ -12,6 +12,7 @@ import {
   parseReport,
   publicRead,
   money,
+  roundArtworkSrc,
   utc,
   short,
   type Round,
@@ -111,7 +112,7 @@ export function RoundDetail({
       <header className="bounty-header">
         <div className="bounty-task-mark">
           <Image
-            src={`/art/${round.artwork || "round-hero"}.webp`}
+            src={roundArtworkSrc(round)}
             width={76}
             height={66}
             alt=""

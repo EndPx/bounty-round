@@ -1,6 +1,9 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
+  artworkIds,
+  artworkOptions,
+  defaultArtworkId,
   money,
   atomic,
   earnings,
@@ -13,6 +16,7 @@ import {
   latestSettledRound,
   roundActionLabel,
   states,
+  roundArtworkSrc,
 } from "./domain";
 import {
   demoRounds,
@@ -27,6 +31,8 @@ import {
   LEGACY_PUBLIC_ORIGIN,
 } from "./agent-prompt";
 import { rankFrame, rankWindow } from "./rank-history";
+import { hasRemoteMatch } from "next/dist/shared/lib/match-remote-pattern";
+import nextConfig from "../next.config";
 test("money stays exact above JS safe integer and keeps six decimal precision", () => {
   assert.equal(money("9007199254740993123456"), "9,007,199,254,740,993.123456");
   assert.equal(money("1"), "0.000001");
@@ -410,6 +416,134 @@ test("round actions stay state-specific and never promise in-site signing", () =
   assert.equal(roundActionLabel("unknown"), "Inspect round");
   for (const state of [...states, "unknown"] as const) {
     assert.doesNotMatch(roundActionLabel(state), /enter|submit|claim now|sign/i);
+  }
+});
+test("creator artwork IDs survive parsing and stay distinct", () => {
+  const base = { ...demoRounds[0], chainId: "arena-local" };
+  const parser = parseRound({ ...base, artwork: "receipt-parser" });
+  const keys = parseRound({ ...base, artwork: "json-keys" });
+  const referee = parseRound({ ...base, artwork: "bounty-referee" });
+  assert.equal(parser.artwork, "receipt-parser");
+  assert.equal(keys.artwork, "json-keys");
+  assert.equal(referee.artwork, "bounty-referee");
+  assert.notEqual(parser.artwork, keys.artwork);
+  assert.equal(defaultArtworkId, "round-hero");
+  assert.deepEqual(
+    artworkOptions.map((o) => o.id),
+    [...artworkIds],
+  );
+  for (const option of artworkOptions)
+    assert.equal(option.preview, `/art/${option.id}.webp`);
+});
+test("legacy and invalid artwork fall back without rejecting the round", () => {
+  const base = { ...demoRounds[0], chainId: "arena-local" };
+  const { artwork: _legacy, ...withoutArtwork } = base;
+  assert.equal(parseRound(withoutArtwork).artwork, undefined);
+  for (const bad of [
+    null,
+    42,
+    "hero",
+    "ROUND-HERO",
+    "round-hero.webp",
+    "/art/round-hero.webp",
+    "https://example.com/art.png",
+    "../round-hero",
+    "round-hero/../json-keys",
+    "",
+  ]) {
+    assert.equal(
+      parseRound({ ...base, artwork: bad }).artwork,
+      undefined,
+      `artwork ${JSON.stringify(bad)} must not be trusted`,
+    );
+  }
+  assert.equal(parseRound({ ...base, artwork: "round-hero" }).artwork, "round-hero");
+});
+test("creator-uploaded Cloudinary artwork is strictly validated", () => {
+  const base = { ...demoRounds[0], chainId: "arena-local" };
+  const upload =
+    "https://res.cloudinary.com/testcloud/image/upload/v42/bounty-artwork/v1/10000000-0000-4000-8000-000000000001/" +
+    "a".repeat(64) +
+    ".png";
+  const parsed = parseRound({ ...base, artworkUrl: upload });
+  assert.equal(parsed.artworkUrl, upload);
+  assert.equal(roundArtworkSrc(parsed), upload);
+  for (const bad of [
+    "http://res.cloudinary.com/testcloud/image/upload/v42/bounty-artwork/v1/x/" +
+      "a".repeat(64) +
+      ".png",
+    "https://example.com/testcloud/image/upload/v42/bounty-artwork/v1/x/" +
+      "a".repeat(64) +
+      ".png",
+    "https://res.cloudinary.com/testcloud/image/upload/bounty-artwork/v1/x/" +
+      "a".repeat(64) +
+      ".png",
+    "https://res.cloudinary.com/testcloud/image/upload/v42/bounty-artwork/v1/x/" +
+      "a".repeat(64) +
+      ".jpg",
+    "https://res.cloudinary.com/testcloud/image/upload/v42/bounty-artwork/v1/x/" +
+      "a".repeat(64) +
+      ".png?sig=1",
+    "https://res.cloudinary.com/testcloud/image/upload/v42/bounty-artwork/v1/../" +
+      "a".repeat(64) +
+      ".png",
+    "https://res.cloudinary.com/TestCloud/image/upload/v42/bounty-artwork/v1/x/" +
+      "a".repeat(64) +
+      ".png",
+    42,
+    null,
+  ]) {
+    const fallback = parseRound({
+      ...base,
+      artwork: "receipt-parser",
+      artworkUrl: bad,
+    });
+    assert.equal(
+      fallback.artworkUrl,
+      undefined,
+      `artworkUrl ${JSON.stringify(bad)} must not be trusted`,
+    );
+    assert.equal(roundArtworkSrc(fallback), "/art/receipt-parser.webp");
+  }
+  assert.equal(
+    roundArtworkSrc(parseRound({ ...base })),
+    `/art/${base.artwork || "round-hero"}.webp`,
+  );
+});
+test("Next remotePatterns allow only the operator versioned PNG namespace", () => {
+  const patterns = nextConfig.images?.remotePatterns ?? [];
+  const draft = "10000000-0000-4000-8000-000000000001";
+  const content = "a".repeat(64);
+  const valid = `https://res.cloudinary.com/testcloud/image/upload/v42/bounty-artwork/v1/${draft}/${content}.png`;
+  assert.equal(
+    hasRemoteMatch([], patterns, new URL(valid)),
+    true,
+    "the actual operator-stored artwork path must match",
+  );
+  for (const bad of [
+    // Delivery transform segment before the version.
+    `https://res.cloudinary.com/testcloud/image/upload/w_400/v42/bounty-artwork/v1/${draft}/${content}.png`,
+    // A transform in the version position, plus unversioned forms.
+    `https://res.cloudinary.com/testcloud/image/upload/w_400/bounty-artwork/v1/${draft}/${content}.png`,
+    `https://res.cloudinary.com/testcloud/image/upload/bounty-artwork/v1/${draft}/${content}.png`,
+    `https://res.cloudinary.com/testcloud/image/upload/v/bounty-artwork/v1/${draft}/${content}.png`,
+    `https://res.cloudinary.com/testcloud/image/upload/vabc/bounty-artwork/v1/${draft}/${content}.png`,
+    // Other content under the same host/account shape.
+    `https://res.cloudinary.com/testcloud/image/upload/v42/sample.png`,
+    `https://res.cloudinary.com/testcloud/image/upload/v42/other/v1/${draft}/${content}.png`,
+    `https://res.cloudinary.com/testcloud/image/upload/v42/bounty-artwork/v1/${draft}/${content}/extra.png`,
+    // Wrong extension, query string, protocol, port or host.
+    valid.replace(/\.png$/, ".jpg"),
+    `${valid}?x=1`,
+    valid.replace("https://", "http://"),
+    valid.replace("res.cloudinary.com/", "res.cloudinary.com:8443/"),
+    valid.replace("res.cloudinary.com", "res.cloudinary.com.evil.example"),
+  ]) {
+    assert.equal(
+      hasRemoteMatch([], patterns, new URL(bad)),
+      false,
+      `remotePatterns must reject ${bad}`,
+    );
   }
 });
 test("zero-entry Demo verdict has no winner or ranked payout", () => {

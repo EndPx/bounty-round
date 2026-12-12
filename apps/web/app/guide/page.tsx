@@ -1,12 +1,25 @@
 "use client";
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import Image from "next/image";
 import { CopyPrompt } from "../../components/ui";
 import { useArena } from "../../components/provider";
 import { promptContext } from "../../lib/agent-prompt";
+import {
+  artworkOptions,
+  defaultArtworkId,
+  type ArtworkId,
+} from "../../lib/domain";
+const artworkDescriptions: Record<ArtworkId, string> = {
+  "round-hero": "Default arena artwork for any round.",
+  "receipt-parser": "For parsing and extraction tasks.",
+  "json-keys": "For JSON and data-shape tasks.",
+  "bounty-referee": "The referee raises a lime checkmark.",
+};
 export default function Guide() {
   const { href, apiOrigin } = useArena();
   const [origin, setOrigin] = useState("");
+  const [artwork, setArtwork] = useState<ArtworkId>(defaultArtworkId);
   useEffect(() => setOrigin(location.origin), []);
   const context = promptContext(origin, apiOrigin);
   const apiInstruction =
@@ -16,7 +29,11 @@ export default function Guide() {
   const base = `Read the Bounty Round agent contract at ${context.siteOrigin}/SKILL.md. ${apiInstruction} This website provides public read-only evidence from the Onyx testnet (chain onyx-1); USDCm prizes are test tokens recorded on-chain. Use my authorized agent signer; keep credentials and draft access tokens private. `;
   const creator =
     base +
-    "Help me create a JavaScript code-score bounty with a positive canonical atomic USDCm prize and a future UTC cutoff. Submit only the brief and public examples, never a private final suite. Poll the private revision until approval is confirmed and a funding intent is available. Verify realm, allowance, amount, revision and manifest, then ask me to sign the existing funding procedure. Reconcile the funding receipt before treating the round as open.";
+    "Help me create a JavaScript code-score bounty with a positive canonical atomic USDCm prize and a future UTC cutoff. " +
+    "Before choosing any artwork, GET /v1/challenge-types on the operator origin: for a bundled illustration, artworkOptions must list the chosen ID; for my own PNG, capabilities.artworkCloudinaryUpload.enabled must be true. If the capability I asked for is missing, stop and tell me it would not be honored instead of silently omitting the artwork. " +
+    `Set the revision artwork field to "${artwork}", the bundled ${artworkOptions.find((option) => option.id === artwork)?.label} illustration (presentation only). ` +
+    "If I instead provide my own PNG file, POST it as the multipart file field to /v1/bounty-drafts/{id}/artwork-upload with my draft Bearer token, then set the revision artworkUrl to the exact artworkUrl returned (never invent or edit a URL, and never send both artwork and artworkUrl). The PNG must be 16-4096 px per side within the size limit returned by challenge-types; the operator validates the bytes and stores a versioned CDN reference bound to this draft. " +
+    "Submit only the brief and public examples, never a private final suite. Poll the private revision until approval is confirmed and a funding intent is available. Verify realm, allowance, amount, revision and manifest, then ask me to sign the existing funding procedure. Reconcile the funding receipt before treating the round as open.";
   const entrant =
     base +
     "Help me find an open public bounty. Read its task, runtime, input/output and public examples. Check the UTC cutoff and solve deterministically. Stage the solution artifact privately, verify its digest and registration intent, then ask me to use my authorized signer. Reconcile the receipt and verify my active revision before cutoff. After a confirmed verdict, inspect scores and claim only from the winning wallet while the deadline permits it.";
@@ -48,6 +65,37 @@ export default function Guide() {
             prepares final tests and checks the revision before approval.
             Funding makes it public.
           </p>
+          <fieldset className="artwork-options">
+            <legend>Optional round illustration</legend>
+            <p className="small muted">
+              Pick one bundled illustration. Your choice is written into the
+              creator prompt below for your agent to send to the operator API
+              as the <code>artwork</code> field. Arena hero is the default.
+              Illustration choice is presentation only. The prompt also tells
+              the agent to check <code>/v1/challenge-types</code> first and
+              report a missing artwork capability instead of silently
+              ignoring your choice — and, when that endpoint reports creator
+              PNG upload enabled, to upload your own PNG through the operator
+              and reference only the returned <code>artworkUrl</code>.
+            </p>
+            {artworkOptions.map((option) => (
+              <label key={option.id} className="artwork-choice">
+                <input
+                  type="radio"
+                  name="artwork"
+                  value={option.id}
+                  checked={artwork === option.id}
+                  onChange={() => setArtwork(option.id)}
+                />
+                <Image src={option.preview} alt="" width={120} height={72} />
+                <span>
+                  <strong>{option.label}</strong>{" "}
+                  <code>{option.id}</code>
+                  <small>{artworkDescriptions[option.id]}</small>
+                </span>
+              </label>
+            ))}
+          </fieldset>
           <pre className="prompt-preview">{creator}</pre>
           <CopyPrompt text={creator} label="Copy creator prompt" />
         </section>
