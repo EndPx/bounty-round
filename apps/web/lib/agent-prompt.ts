@@ -2,6 +2,11 @@ import { labels, utc, type Round } from "./domain";
 
 /** Explicit public read-only origin. Never derive this from request Host headers. */
 export const PUBLIC_ORIGIN = "https://bounty-round.vercel.app";
+/** Previous live alias of the same Vercel project; prompts canonicalize it to PUBLIC_ORIGIN. */
+export const LEGACY_PUBLIC_ORIGIN =
+  "https://gnome-tavern-coding-arena.vercel.app";
+
+const PUBLIC_ORIGINS = new Set([PUBLIC_ORIGIN, LEGACY_PUBLIC_ORIGIN]);
 
 const LOOPBACK_HOSTS = new Set(["127.0.0.1", "localhost", "::1", "[::1]"]);
 
@@ -31,13 +36,14 @@ export type PromptContext = {
 };
 
 /**
- * Decide which origins a copied prompt may advertise. The explicit public
- * origin is always read-only, and a loopback API hint on a remote page is
- * ignored. An operator origin (including a loopback backend in local
- * development) is advertised only when explicitly configured by the server;
- * this client module intentionally contains no loopback backend address.
- * Private `/v1` operations stay on a separate operator-provided origin in
- * public mode.
+ * Decide which origins a copied prompt may advertise. Both live Vercel
+ * aliases are always public read-only and canonicalize to PUBLIC_ORIGIN,
+ * even if an HTTPS operator origin is configured; a loopback API hint on a
+ * remote page is likewise ignored. An operator origin (including a loopback
+ * backend in local development) is advertised only when explicitly
+ * configured by the server; this client module intentionally contains no
+ * loopback backend address. Private `/v1` operations stay on a separate
+ * operator-provided origin in public mode.
  */
 export function promptContext(
   pageOrigin: string,
@@ -45,7 +51,7 @@ export function promptContext(
 ): PromptContext {
   const page = parseOrigin(pageOrigin);
   const api = parseOrigin(apiOrigin);
-  if (!page || page.origin === PUBLIC_ORIGIN) {
+  if (!page || PUBLIC_ORIGINS.has(page.origin)) {
     return {
       mode: "public",
       siteOrigin: PUBLIC_ORIGIN,

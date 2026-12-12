@@ -18,7 +18,12 @@ import {
   demoReport,
   demoRankHistory,
 } from "./fixtures";
-import { bountyPrompt, promptContext, PUBLIC_ORIGIN } from "./agent-prompt";
+import {
+  bountyPrompt,
+  promptContext,
+  PUBLIC_ORIGIN,
+  LEGACY_PUBLIC_ORIGIN,
+} from "./agent-prompt";
 import { rankFrame, rankWindow } from "./rank-history";
 test("money stays exact above JS safe integer and keeps six decimal precision", () => {
   assert.equal(money("9007199254740993123456"), "9,007,199,254,740,993.123456");
@@ -246,6 +251,34 @@ test("public prompts use the explicit public origin and never advertise a loopba
     promptContext(PUBLIC_ORIGIN, "http://127.0.0.1:28083").operatorApiOrigin,
     "",
   );
+});
+test("both live Vercel aliases stay public and canonicalize despite an HTTPS operator hint", () => {
+  const paid = demoRounds[5];
+  for (const alias of [PUBLIC_ORIGIN, LEGACY_PUBLIC_ORIGIN]) {
+    const context = promptContext(alias, "https://api.operator.example");
+    assert.equal(context.mode, "public");
+    assert.equal(context.siteOrigin, PUBLIC_ORIGIN);
+    assert.equal(context.publicApiOrigin, `${PUBLIC_ORIGIN}/api/public`);
+    assert.equal(context.operatorApiOrigin, "");
+    const text = bountyPrompt(
+      paid,
+      alias,
+      "https://api.operator.example",
+      Date.parse("2026-12-09"),
+    );
+    assert.ok(text.includes(`Read ${PUBLIC_ORIGIN}/SKILL.md`));
+    assert.ok(text.includes(`${PUBLIC_ORIGIN}/apps/bounties/${paid.id}`));
+    assert.ok(
+      text.includes(`${PUBLIC_ORIGIN}/api/public/bounties/${paid.id}/report`),
+    );
+    assert.doesNotMatch(text, /gnome-tavern-coding-arena/);
+    assert.doesNotMatch(text, /api\.operator\.example/);
+    assert.doesNotMatch(text, /Send \/v1 requests to that operator origin/);
+    assert.match(
+      text,
+      /Do not send \/v1 or any mutation .* to this public origin/,
+    );
+  }
 });
 test("operator prompts on loopback keep the local /v1 backend", () => {
   const text = bountyPrompt(

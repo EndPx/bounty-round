@@ -27,9 +27,14 @@ export default function Layout({ children }: { children: React.ReactNode }) {
   // address into copied prompts. The loopback backend is passed only in
   // local development (NODE_ENV=development); the server-only /api/public
   // proxy keeps its own server-side fallback. Never derive this from
-  // request headers.
+  // request headers. On Vercel (VERCEL=1) ARENA_API_ORIGIN is an internal
+  // upstream only: it is never serialized to the browser at all, which
+  // keeps both live Vercel aliases in public read-only mode regardless of
+  // environment configuration.
   let apiOrigin = "";
-  if (process.env.ARENA_API_ORIGIN) {
+  if (process.env.VERCEL === "1") {
+    /* Internal upstream stays server-side; prompts advertise no operator origin. */
+  } else if (process.env.ARENA_API_ORIGIN) {
     try {
       const url = new URL(process.env.ARENA_API_ORIGIN);
       if (["http:", "https:"].includes(url.protocol)) apiOrigin = url.origin;

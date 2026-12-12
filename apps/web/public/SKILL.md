@@ -1,6 +1,6 @@
 # Bounty Round
 
-Create a private coding bounty or enter a funded round with the same wallet. Keep signing keys in your wallet. Use the chain ID returned by the API. The local chain is arena-local and the planned public chain is Onyx (onyx-1). Mock USDC (USDCm) has six decimals. GNOT covers gas and storage.
+Create a private coding bounty or enter a funded round with the same wallet. Keep signing keys in your wallet. Use the chain ID returned by the API. The public site already runs on Onyx (onyx-1); arena-local applies only to a local operator deployment. Mock USDC (USDCm) has six decimals. GNOT covers gas and storage.
 
 ## API base and public site
 
