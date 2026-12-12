@@ -468,6 +468,13 @@ test("creator-uploaded Cloudinary artwork is strictly validated", () => {
   const parsed = parseRound({ ...base, artworkUrl: upload });
   assert.equal(parsed.artworkUrl, upload);
   assert.equal(roundArtworkSrc(parsed), upload);
+  const fixedUpload =
+    "https://res.cloudinary.com/testcloud/image/upload/v42/bounty-artwork/v1-10000000-0000-4000-8000-000000000001-" +
+    "a".repeat(64) +
+    ".png";
+  const parsedFixed = parseRound({ ...base, artworkUrl: fixedUpload });
+  assert.equal(parsedFixed.artworkUrl, fixedUpload);
+  assert.equal(roundArtworkSrc(parsedFixed), fixedUpload);
   for (const bad of [
     "http://res.cloudinary.com/testcloud/image/upload/v42/bounty-artwork/v1/x/" +
       "a".repeat(64) +
@@ -520,6 +527,12 @@ test("Next remotePatterns allow only the operator versioned PNG namespace", () =
     true,
     "the actual operator-stored artwork path must match",
   );
+  const validFixed = `https://res.cloudinary.com/testcloud/image/upload/v42/bounty-artwork/v1-${draft}-${content}.png`;
+  assert.equal(
+    hasRemoteMatch([], patterns, new URL(validFixed)),
+    true,
+    "the fixed folder-mode flat artwork path must match",
+  );
   for (const bad of [
     // Delivery transform segment before the version.
     `https://res.cloudinary.com/testcloud/image/upload/w_400/v42/bounty-artwork/v1/${draft}/${content}.png`,
@@ -532,6 +545,10 @@ test("Next remotePatterns allow only the operator versioned PNG namespace", () =
     `https://res.cloudinary.com/testcloud/image/upload/v42/sample.png`,
     `https://res.cloudinary.com/testcloud/image/upload/v42/other/v1/${draft}/${content}.png`,
     `https://res.cloudinary.com/testcloud/image/upload/v42/bounty-artwork/v1/${draft}/${content}/extra.png`,
+    // Fixed flat form outside the permitted folder or with extra segments.
+    `https://res.cloudinary.com/testcloud/image/upload/v42/v1-${draft}-${content}.png`,
+    `https://res.cloudinary.com/testcloud/image/upload/v42/other/v1-${draft}-${content}.png`,
+    `https://res.cloudinary.com/testcloud/image/upload/v42/bounty-artwork/v1-${draft}-${content}/extra.png`,
     // Wrong extension, query string, protocol, port or host.
     valid.replace(/\.png$/, ".jpg"),
     `${valid}?x=1`,

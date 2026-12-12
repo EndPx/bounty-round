@@ -204,6 +204,102 @@ func TestUploadToCloudinarySendsSignedAssetFolderAndRejectsInvalid(t *testing.T)
 	}
 }
 
+func TestValidCloudinaryFolderMode(t *testing.T) {
+	for _, good := range []string{"", "dynamic", "fixed"} {
+		if !ValidCloudinaryFolderMode(good) {
+			t.Errorf("rejected folder mode %q", good)
+		}
+	}
+	for _, bad := range []string{"Fixed", "FIXED", "legacy", "fix", " fixed", "fixed "} {
+		if ValidCloudinaryFolderMode(bad) {
+			t.Errorf("accepted folder mode %q", bad)
+		}
+	}
+}
+
+func TestUploadToCloudinaryFixedModeSendsSignedFolderFlatID(t *testing.T) {
+	pngBytes := testPNG(t, 64, 32)
+	img := artworkImage{Width: 64, Height: 32}
+	draft := "10000000-0000-4000-8000-000000000001"
+	relativeID := fixedArtworkRelativeID(draft, hash(pngBytes))
+	if relativeID != "v1-"+draft+"-"+hash(pngBytes) {
+		t.Fatalf("relative fixed ID = %q", relativeID)
+	}
+	fullID := fixedArtworkPublicID("bounty-artwork", draft, hash(pngBytes))
+	if fullID != "bounty-artwork/"+relativeID {
+		t.Fatalf("full fixed ID = %q", fullID)
+	}
+	var calls atomic.Int32
+	cloud := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		calls.Add(1)
+		if err := r.ParseMultipartForm(1 << 20); err != nil {
+			t.Errorf("multipart: %v", err)
+			http.Error(w, "multipart", 400)
+			return
+		}
+		params := map[string]string{
+			"folder": r.FormValue("folder"), "overwrite": r.FormValue("overwrite"),
+			"public_id": r.FormValue("public_id"), "timestamp": r.FormValue("timestamp"),
+		}
+		expectedRaw := "folder=bounty-artwork&overwrite=false&public_id=" + relativeID + "&timestamp=" + params["timestamp"] + "test-secret-value"
+		sum := sha1.Sum([]byte(expectedRaw))
+		if params["folder"] != "bounty-artwork" || r.FormValue("asset_folder") != "" ||
+			params["public_id"] != relativeID || params["overwrite"] != "false" ||
+			r.FormValue("signature") != hex.EncodeToString(sum[:]) ||
+			r.FormValue("signature") != cloudinarySignature(params, "test-secret-value") {
+			t.Errorf("fixed signed params rejected: folder=%q asset_folder=%q public_id=%q",
+				params["folder"], r.FormValue("asset_folder"), params["public_id"])
+			http.Error(w, "bad signature", 400)
+			return
+		}
+		file, _, err := r.FormFile("file")
+		if err != nil {
+			t.Errorf("file field: %v", err)
+			http.Error(w, "file", 400)
+			return
+		}
+		defer file.Close()
+		data, _ := io.ReadAll(file)
+		w.Header().Set("Content-Type", "application/json")
+		json.NewEncoder(w).Encode(map[string]any{
+			"secure_url": fmt.Sprintf("https://res.cloudinary.com/testcloud/image/upload/v7/%s.png", fullID),
+			"public_id":  fullID, "version": 7,
+			"width": img.Width, "height": img.Height, "bytes": len(data),
+			"format": "png", "resource_type": "image",
+		})
+	}))
+	defer cloud.Close()
+	newServer := func(folder, mode string) *Server {
+		return &Server{
+			cfg: Config{
+				CloudinaryCloudName: "testcloud", CloudinaryAPIKey: "123456789012345",
+				CloudinaryAPISecret: "test-secret-value", CloudinaryUploadURL: cloud.URL,
+				CloudinaryAssetFolder: folder, CloudinaryFolderMode: mode,
+			},
+			cloudinary: &http.Client{Timeout: artworkCloudinaryTimeout},
+		}
+	}
+	out, err := newServer("bounty-artwork", "fixed").uploadToCloudinary(t.Context(), relativeID, pngBytes, img)
+	if err != nil {
+		t.Fatalf("fixed folder upload: %v", err)
+	}
+	if calls.Load() != 1 || out.PublicID != fullID ||
+		out.SecureURL != "https://res.cloudinary.com/testcloud/image/upload/v7/"+fullID+".png" {
+		t.Fatalf("calls=%d out=%+v", calls.Load(), out)
+	}
+	for _, cfg := range []struct{ folder, mode string }{
+		{"", "fixed"}, {"../escape", "fixed"}, {"bounty-artwork", "bogus"}, {"bounty-artwork", "Fixed"},
+	} {
+		before := calls.Load()
+		if _, err := newServer(cfg.folder, cfg.mode).uploadToCloudinary(t.Context(), relativeID, pngBytes, img); err == nil {
+			t.Fatalf("folder=%q mode=%q accepted", cfg.folder, cfg.mode)
+		}
+		if calls.Load() != before {
+			t.Fatalf("folder=%q mode=%q reached Cloudinary", cfg.folder, cfg.mode)
+		}
+	}
+}
+
 func TestParseCloudinaryArtworkURLAcceptsOnlyVersionedHTTPSPNG(t *testing.T) {
 	draft := "10000000-0000-4000-8000-000000000001"
 	content := strings.Repeat("a", 64)
@@ -211,6 +307,10 @@ func TestParseCloudinaryArtworkURLAcceptsOnlyVersionedHTTPSPNG(t *testing.T) {
 	ref, ok := parseCloudinaryArtworkURL(valid)
 	if !ok || ref.Cloud != "testcloud" || ref.Version != 42 || ref.PublicID != "bounty-artwork/v1/"+draft+"/"+content {
 		t.Fatalf("valid URL rejected: %+v ok=%v", ref, ok)
+	}
+	fixedRef, ok := parseCloudinaryArtworkURL("https://res.cloudinary.com/testcloud/image/upload/v7/bounty-artwork/v1-" + draft + "-" + content + ".png")
+	if !ok || fixedRef.PublicID != "bounty-artwork/v1-"+draft+"-"+content || fixedRef.Version != 7 {
+		t.Fatalf("valid fixed-mode URL rejected: %+v ok=%v", fixedRef, ok)
 	}
 	for _, bad := range []string{
 		"",

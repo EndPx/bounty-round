@@ -35,9 +35,13 @@ export const artworkOptions: { id: ArtworkId; label: string; preview: string }[]
   ];
 // Creator-uploaded PNGs reach the public payload only as the versioned HTTPS
 // CDN reference the operator stored: res.cloudinary.com/<cloud>/image/upload/
-// v<version>/<public_id>.png. Anything else falls back to a bundled WebP.
+// v<version>/<public_id>.png. Two operator shapes are accepted: the legacy
+// nested bounty-artwork/v1/<draft UUID>/<content sha256>.png and the fixed
+// folder-mode flat <folder>/v1-<draft UUID>-<content sha256>.png that
+// Cloudinary returns when its signed folder parameter prepends the folder.
+// Anything else falls back to a bundled WebP.
 export const cloudinaryArtworkPattern =
-  /^https:\/\/res\.cloudinary\.com\/[a-z0-9][a-z0-9_-]*\/image\/upload\/v[1-9][0-9]*\/[A-Za-z0-9_-]+(?:\/[A-Za-z0-9_-]+)*\.png$/;
+  /^https:\/\/res\.cloudinary\.com\/[a-z0-9][a-z0-9_-]*\/image\/upload\/v[1-9][0-9]*\/(?:bounty-artwork\/v1\/[0-9a-f-]{8}-[0-9a-f-]{4}-[0-9a-f-]{4}-[0-9a-f-]{4}-[0-9a-f-]{12}\/[a-f0-9]{64}|[a-z0-9][a-z0-9_-]*(?:\/[a-z0-9][a-z0-9_-]*)*\/v1-[0-9a-f-]{8}-[0-9a-f-]{4}-[0-9a-f-]{4}-[0-9a-f-]{4}-[0-9a-f-]{12}-[a-f0-9]{64})\.png$/;
 export function cloudinaryArtworkUrl(value: unknown): string | undefined {
   return typeof value === "string" &&
     cloudinaryArtworkPattern.test(value) &&

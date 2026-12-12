@@ -38,10 +38,14 @@ type Config struct {
 	// CloudinaryUploadURL is a test seam for a local fake endpoint only.
 	CloudinaryCloudName, CloudinaryAPIKey, CloudinaryAPISecret string
 	CloudinaryUploadURL                                        string
-	// CloudinaryAssetFolder is an optional server-side signed asset_folder
-	// parameter for folder-scoped upload roles. Empty preserves the legacy
-	// request bytes exactly; it never changes public_id or the CDN URL.
+	// CloudinaryAssetFolder is an optional server-side folder for
+	// folder-scoped upload roles. In legacy/dynamic mode it is sent as the
+	// signed asset_folder parameter; in fixed mode it is sent as the signed
+	// folder parameter that Cloudinary prepends to the relative public_id.
 	CloudinaryAssetFolder string
+	// CloudinaryFolderMode is "" or "dynamic" for the legacy/dynamic
+	// behavior, or "fixed" for fixed folder mode with flat relative IDs.
+	CloudinaryFolderMode string
 }
 
 type Server struct {

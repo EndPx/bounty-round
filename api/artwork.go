@@ -118,6 +118,26 @@ func artworkPublicID(draftID, contentHash string) string {
 	return artworkPublicIDNamespace + "/" + draftID + "/" + contentHash
 }
 
+// fixedArtworkRelativeID is the flat public_id sent in fixed folder mode.
+// Cloudinary prepends the signed folder, so the returned/stored public_id
+// is fixedArtworkPublicID: <folder>/v1-<draft>-<sha256>, with no nested
+// per-draft folder beyond the single permitted folder.
+func fixedArtworkRelativeID(draftID, contentHash string) string {
+	return "v1-" + draftID + "-" + contentHash
+}
+
+func fixedArtworkPublicID(folder, draftID, contentHash string) string {
+	return folder + "/" + fixedArtworkRelativeID(draftID, contentHash)
+}
+
+// ValidCloudinaryFolderMode accepts the legacy/dynamic default (empty or
+// "dynamic") and explicit "fixed". Anything else is a startup/config error.
+func ValidCloudinaryFolderMode(s string) bool {
+	return s == "" || s == "dynamic" || s == "fixed"
+}
+
+func (c Config) cloudinaryFixedMode() bool { return c.CloudinaryFolderMode == "fixed" }
+
 // ValidCloudinaryAssetFolder accepts only a conservative relative folder
 // path: lowercase segments joined by single slashes, with no leading or
 // trailing slash, empty segment, dot segment, traversal, backslash, space,
@@ -209,13 +229,26 @@ func (s *Server) uploadToCloudinary(ctx context.Context, publicID string, pngByt
 	if endpoint == "" {
 		endpoint = "https://api.cloudinary.com/v1_1/" + s.cfg.CloudinaryCloudName + "/image/upload"
 	}
+	if !ValidCloudinaryFolderMode(s.cfg.CloudinaryFolderMode) {
+		return out, errors.New("cloudinary upload failed")
+	}
+	// publicID is the ID sent to Cloudinary: the full legacy ID in
+	// dynamic/legacy mode, or the flat relative ID in fixed mode where the
+	// signed folder is prepended by Cloudinary to form the returned ID.
+	expectedID := publicID
 	timestamp := strconv.FormatInt(time.Now().Unix(), 10)
 	params := map[string]string{
 		"overwrite": "false",
 		"public_id": publicID,
 		"timestamp": timestamp,
 	}
-	if s.cfg.CloudinaryAssetFolder != "" {
+	if s.cfg.cloudinaryFixedMode() {
+		if !ValidCloudinaryAssetFolder(s.cfg.CloudinaryAssetFolder) {
+			return out, errors.New("cloudinary upload failed")
+		}
+		params["folder"] = s.cfg.CloudinaryAssetFolder
+		expectedID = s.cfg.CloudinaryAssetFolder + "/" + publicID
+	} else if s.cfg.CloudinaryAssetFolder != "" {
 		if !ValidCloudinaryAssetFolder(s.cfg.CloudinaryAssetFolder) {
 			return out, errors.New("cloudinary upload failed")
 		}
@@ -231,6 +264,9 @@ func (s *Server) uploadToCloudinary(ctx context.Context, publicID string, pngByt
 	fieldNames := []string{"overwrite", "public_id", "signature", "timestamp"}
 	if _, ok := params["asset_folder"]; ok {
 		fieldNames = append([]string{"asset_folder"}, fieldNames...)
+	}
+	if _, ok := params["folder"]; ok {
+		fieldNames = append([]string{"folder"}, fieldNames...)
 	}
 	for _, key := range fieldNames {
 		value := params[key]
@@ -277,11 +313,11 @@ func (s *Server) uploadToCloudinary(ctx context.Context, publicID string, pngByt
 		return out, errors.New("cloudinary upload failed")
 	}
 	ref, ok := parseCloudinaryArtworkURL(out.SecureURL)
-	if out.PublicID != publicID || out.Format != "png" ||
+	if out.PublicID != expectedID || out.Format != "png" ||
 		(out.ResourceType != "" && out.ResourceType != "image") ||
 		out.Width != img.Width || out.Height != img.Height || out.Bytes != len(pngBytes) ||
 		out.Version <= 0 || !ok || ref.Cloud != s.cfg.CloudinaryCloudName ||
-		ref.PublicID != publicID || ref.Version != out.Version {
+		ref.PublicID != expectedID || ref.Version != out.Version {
 		return out, errors.New("cloudinary upload failed")
 	}
 	return out, nil
@@ -327,7 +363,16 @@ func (s *Server) uploadArtwork(c *gin.Context, tx *sql.Tx) (int, any, error) {
 		return 0, nil, err
 	}
 	contentHash := hash(pngBytes)
-	publicID := artworkPublicID(draft, contentHash)
+	// sentPublicID goes to Cloudinary as public_id; storedPublicID is the
+	// full returned ID persisted and replayed. They differ only in fixed
+	// mode, where Cloudinary prepends the signed folder to the flat
+	// relative ID. Both remain bound to this draft and exact PNG bytes.
+	sentPublicID := artworkPublicID(draft, contentHash)
+	storedPublicID := sentPublicID
+	if s.cfg.cloudinaryFixedMode() {
+		sentPublicID = fixedArtworkRelativeID(draft, contentHash)
+		storedPublicID = fixedArtworkPublicID(s.cfg.CloudinaryAssetFolder, draft, contentHash)
+	}
 
 	var id, secureURL string
 	var version int64
@@ -335,25 +380,25 @@ func (s *Server) uploadArtwork(c *gin.Context, tx *sql.Tx) (int, any, error) {
 	err = tx.QueryRowContext(ctx, "SELECT id,secure_url,version,width,height,bytes FROM draft_artworks WHERE draft_id=$1 AND content_sha256=$2", draft, contentHash).Scan(&id, &secureURL, &version, &width, &height, &nbytes)
 	if err == nil {
 		ref, ok := parseCloudinaryArtworkURL(secureURL)
-		if !ok || ref.Cloud != s.cfg.CloudinaryCloudName || ref.PublicID != publicID || ref.Version != version ||
+		if !ok || ref.Cloud != s.cfg.CloudinaryCloudName || ref.PublicID != storedPublicID || ref.Version != version ||
 			width != img.Width || height != img.Height || nbytes != len(pngBytes) {
 			return 0, nil, apiError{502, "ARTWORK_UPLOAD_FAILED", "Stored artwork reference is invalid"}
 		}
-		return 200, artworkResponse(draft, id, secureURL, publicID, contentHash, version, width, height, nbytes, true), nil
+		return 200, artworkResponse(draft, id, secureURL, storedPublicID, contentHash, version, width, height, nbytes, true), nil
 	}
 	if !errors.Is(err, sql.ErrNoRows) {
 		return 0, nil, err
 	}
 
-	result, err := s.uploadToCloudinary(ctx, publicID, pngBytes, img)
+	result, err := s.uploadToCloudinary(ctx, sentPublicID, pngBytes, img)
 	if err != nil {
 		return 0, nil, apiError{502, "ARTWORK_UPLOAD_FAILED", "Creator artwork upload failed"}
 	}
 	err = tx.QueryRowContext(ctx, `INSERT INTO draft_artworks(draft_id,creator_address,content_sha256,public_id,secure_url,version,width,height,bytes)
 VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9) RETURNING id`,
-		draft, creator, contentHash, publicID, result.SecureURL, result.Version, result.Width, result.Height, result.Bytes).Scan(&id)
+		draft, creator, contentHash, storedPublicID, result.SecureURL, result.Version, result.Width, result.Height, result.Bytes).Scan(&id)
 	if err != nil {
 		return 0, nil, err
 	}
-	return 201, artworkResponse(draft, id, result.SecureURL, publicID, contentHash, result.Version, result.Width, result.Height, result.Bytes, false), nil
+	return 201, artworkResponse(draft, id, result.SecureURL, storedPublicID, contentHash, result.Version, result.Width, result.Height, result.Bytes, false), nil
 }

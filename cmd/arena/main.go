@@ -43,6 +43,7 @@ func main() {
 		CloudinaryAPIKey:    os.Getenv("CLOUDINARY_API_KEY"),
 		CloudinaryAPISecret: os.Getenv("CLOUDINARY_API_SECRET"),
 		CloudinaryAssetFolder: os.Getenv("CLOUDINARY_ASSET_FOLDER"),
+		CloudinaryFolderMode:  os.Getenv("CLOUDINARY_FOLDER_MODE"),
 	}
 	cloudinaryNames := []string{cfg.CloudinaryCloudName, cfg.CloudinaryAPIKey, cfg.CloudinaryAPISecret}
 	cloudinarySet := 0
@@ -59,6 +60,12 @@ func main() {
 	}
 	if cfg.CloudinaryAssetFolder != "" && !api.ValidCloudinaryAssetFolder(cfg.CloudinaryAssetFolder) {
 		log.Fatal("CLOUDINARY_ASSET_FOLDER must be a conservative relative folder path without traversal")
+	}
+	if !api.ValidCloudinaryFolderMode(cfg.CloudinaryFolderMode) {
+		log.Fatal("CLOUDINARY_FOLDER_MODE must be empty, dynamic, or fixed")
+	}
+	if cfg.CloudinaryFolderMode == "fixed" && !api.ValidCloudinaryAssetFolder(cfg.CloudinaryAssetFolder) {
+		log.Fatal("CLOUDINARY_FOLDER_MODE=fixed requires a valid CLOUDINARY_ASSET_FOLDER")
 	}
 	if chain := os.Getenv("ARENA_DEMO_CHAIN"); chain != "" {
 		if chain != "onyx-1" || cfg.RuntimeDigest == "" {
