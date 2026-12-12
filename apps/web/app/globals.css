@@ -3305,14 +3305,6 @@ footer a {
   .mobile-notice-card strong {
     color: var(--mint);
   }
-  .mobile-notice-tip {
-    background: var(--raised);
-    border: 1px solid var(--border);
-    border-radius: 999px;
-    padding: 14px 20px;
-    color: var(--text) !important;
-    font-size: 14px !important;
-  }
 }
 .arena-hero-actions {
   display: flex;
