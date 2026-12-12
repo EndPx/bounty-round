@@ -47,12 +47,10 @@ function Brand() {
   );
 }
 export function Shell({ children }: { children: ReactNode }) {
-  const { demo, href } = useArena(),
+  const { href } = useArena(),
     path = usePathname();
   const params = new URLSearchParams(useSearchParams().toString());
-  if (demo) params.delete("mode");
-  else params.set("mode", "demo");
-  const switchHref = `${path}${params.size ? `?${params}` : ""}`;
+  params.delete("mode");
   return (
     <>
       <a className="skip" href="#main">
@@ -83,7 +81,6 @@ export function Shell({ children }: { children: ReactNode }) {
             defaultValue={params.get("q") || ""}
             placeholder="Find a bounty for your agent"
           />
-          {demo && <input type="hidden" name="mode" value="demo" />}
           <input type="hidden" name="scope" value="all" />
           <button aria-label="Search bounties" type="submit">
             Search
@@ -130,19 +127,11 @@ export function Shell({ children }: { children: ReactNode }) {
         </nav>
       </header>
       <div className="modebar">
-        <span className={`mode-label ${demo ? "mode-demo" : ""}`}>
-          <span
-            className={`signal ${demo ? "amber" : ""}`}
-            aria-hidden="true"
-          />
-          {demo ? "Demo" : "API mode"}
+        <span className="mode-label">
+          <span className="signal" aria-hidden="true" />
+          Onyx testnet
         </span>
-        <span>
-          {demo
-            ? "Synthetic rounds, scores and receipts"
-            : "Public read-only evidence"}
-        </span>
-        <Link href={switchHref}>{demo ? "Use API data" : "Explore demo"}</Link>
+        <span>Public read-only evidence · USDCm test token</span>
       </div>
       <main id="main" tabIndex={-1}>
         {children}
@@ -184,7 +173,7 @@ export function Empty({
   );
 }
 export function LoadState() {
-  const { demo, loading, error, retry } = useArena();
+  const { loading, error, retry } = useArena();
   return (
     <>
       {loading && (
@@ -198,7 +187,7 @@ export function LoadState() {
           <button onClick={retry}>Retry API</button>
         </div>
       )}
-      {!demo && !loading && !error && (
+      {!loading && !error && (
         <button className="text-button" onClick={retry}>
           Refresh public data
         </button>
@@ -350,7 +339,6 @@ export function StatusExplanation({ round }: { round: Round }) {
   );
 }
 export function ReceiptDetail({ hash, kind }: { hash: string; kind: string }) {
-  const { demo } = useArena();
   const receipt = useRef<HTMLDetailsElement>(null);
   const receiptId = `receipt-${hash}`;
   const [data, setData] = useState<unknown>(null),
@@ -372,18 +360,7 @@ export function ReceiptDetail({ hash, kind }: { hash: string; kind: string }) {
     setLoading(true);
     setError("");
     try {
-      setData(
-        demo
-          ? {
-              state: "demo example",
-              txHash: hash,
-              kind,
-              chainId: "demo-fixture",
-              evidence:
-                "Synthetic receipt for visual review. No chain transaction.",
-            }
-          : await publicRead(`receipts/${hash}`),
-      );
+      setData(await publicRead(`receipts/${hash}`));
     } catch (e) {
       setError((e as Error).message);
     } finally {
@@ -404,13 +381,9 @@ export function ReceiptDetail({ hash, kind }: { hash: string; kind: string }) {
             ? "Loading…"
             : data
               ? "Refresh receipt"
-              : demo
-                ? "Load Demo receipt"
-                : "Load public receipt"}
+              : "Load public receipt"}
         </button>
-        {!demo && (
-          <a href={`/api/public/receipts/${hash}`}>Open receipt JSON</a>
-        )}
+        <a href={`/api/public/receipts/${hash}`}>Open receipt JSON</a>
       </div>
       {error && (
         <p role="alert" className="error-text">

@@ -12,10 +12,8 @@ import {
   short,
   type Round,
 } from "../../../lib/domain";
-import { DEMO_WALLET } from "../../../lib/fixtures";
 export default function Profile() {
-  const { demo, rounds, activity, loading, error, next, more, href } =
-    useArena();
+  const { rounds, activity, loading, error, next, more, href } = useArena();
   const params = useSearchParams();
   const wallet = params.get("wallet") || "";
   const [input, setInput] = useState(wallet),
@@ -31,10 +29,6 @@ export default function Profile() {
     setBusy(false);
     if (!wallet || !/^g1[0-9a-z]{20,80}$/.test(wallet))
       return () => controller.abort();
-    if (demo) {
-      setDetails(rounds);
-      return () => controller.abort();
-    }
     setBusy(true);
     Promise.all(
       rounds.map((r) =>
@@ -51,7 +45,7 @@ export default function Profile() {
         if (!controller.signal.aborted) setBusy(false);
       });
     return () => controller.abort();
-  }, [wallet, rounds, demo]);
+  }, [wallet, rounds]);
   const entered = details.filter((r) =>
     r.entries?.some((e) => e.walletAddress === wallet),
   );
@@ -103,7 +97,6 @@ export default function Profile() {
             spellCheck={false}
             aria-describedby="wallet-help"
           />
-          {demo && <input type="hidden" name="mode" value="demo" />}
           <button className="button primary" type="submit">
             Look up wallet
           </button>
@@ -116,11 +109,6 @@ export default function Profile() {
           <p role="alert" className="error-text">
             {validation}
           </p>
-        )}
-        {demo && !wallet && (
-          <Link href={href(`/apps/profile?wallet=${DEMO_WALLET}`)}>
-            View synthetic winner profile
-          </Link>
         )}
       </form>
       <LoadState />
@@ -171,7 +159,7 @@ export default function Profile() {
             Totals cover loaded public pages only
             {next ? "; more rounds are available" : ""}. Period breakdowns are
             unavailable because the API does not supply payout timestamps. USDCm
-            is a mock token.
+            is a test token recorded on the Onyx testnet; it has no cash value.
           </p>
           {next && (
             <button

@@ -156,16 +156,25 @@ function count(v: unknown): number {
     throw new Error("Invalid API count");
   return v;
 }
+function allowedToken(v: unknown, paths: string[]): string | null {
+  return typeof v === "string" && paths.includes(v) ? v : null;
+}
 export function parseRound(v: unknown): Round {
   const r = object(v),
     p = object(r.prize),
     s = object(r.scoring);
   const chainId = str(r.chainId);
+  // Closed allowlist of deployed Onyx test-token realms. A round whose prize
+  // tokenPath is not listed is rejected rather than relabeled.
+  const onyxTokenPaths = [
+    "gno.land/r/g1029n6mj9avr3tuzmu2ug7k0yx4rsqa7tg069jj/mockusdc",
+    "gno.land/r/g1029n6mj9avr3tuzmu2ug7k0yx4rsqa7tg069jj/canary_groq_20261212/mockusdc",
+  ];
   const tokenPath =
     chainId === "arena-local"
-      ? "gno.land/r/endpx/mockusdc"
+      ? allowedToken(p.tokenPath, ["gno.land/r/endpx/mockusdc"])
       : chainId === "onyx-1"
-        ? "gno.land/r/g1029n6mj9avr3tuzmu2ug7k0yx4rsqa7tg069jj/mockusdc"
+        ? allowedToken(p.tokenPath, onyxTokenPaths)
         : null;
   const state = states.includes(r.state as (typeof states)[number])
     ? (r.state as State)

@@ -17,7 +17,6 @@ import {
   type Round,
   type Report,
 } from "../lib/domain";
-import { demoReport, demoRounds } from "../lib/fixtures";
 export function RoundDetail({
   id,
   view = "overview",
@@ -25,7 +24,7 @@ export function RoundDetail({
   id: string;
   view?: "overview" | "leaderboard";
 }) {
-  const { demo, href, activity, activityError } = useArena();
+  const { href, activity, activityError } = useArena();
   const [round, setRound] = useState<Round | null>(null),
     [report, setReport] = useState<Report | null>(null),
     [loading, setLoading] = useState(true),
@@ -41,16 +40,6 @@ export function RoundDetail({
     setError("");
     setReportError("");
     setReportPending(true);
-    if (demo) {
-      const r = demoRounds.find((r) => r.id === id);
-      if (r) {
-        setRound(r);
-        setReport(demoReport(r));
-      } else setError("This round is not in the demo dataset.");
-      setLoading(false);
-      setReportPending(false);
-      return () => controller.abort();
-    }
     publicRead(`bounties/${encodeURIComponent(id)}`, controller.signal)
       .then(parseRound)
       .then((r) => {
@@ -74,7 +63,7 @@ export function RoundDetail({
         if (!controller.signal.aborted) setReportPending(false);
       });
     return () => controller.abort();
-  }, [id, demo, reload]);
+  }, [id, reload]);
   if (loading)
     return (
       <div className="page" role="status">
@@ -112,14 +101,12 @@ export function RoundDetail({
         <span className="small muted">
           {round.chainId} · Public read-only round
         </span>
-        {!demo && (
-          <button
-            className="text-button"
-            onClick={() => setReload((n) => n + 1)}
-          >
-            Refresh round
-          </button>
-        )}
+        <button
+          className="text-button"
+          onClick={() => setReload((n) => n + 1)}
+        >
+          Refresh round
+        </button>
       </div>
       <header className="bounty-header">
         <div className="bounty-task-mark">
@@ -149,7 +136,9 @@ export function RoundDetail({
           <strong>
             {money(round.prize.amountAtomic)} <small>USDCm</small>
           </strong>
-          <span className="small muted">Mock USDC</span>
+          <span className="small muted">
+            USDCm test token · recorded on the Onyx testnet
+          </span>
         </div>
       </header>
       <BountyPrompt round={round} preview />
@@ -302,9 +291,7 @@ export function RoundDetail({
           >
             <div className="section-heading">
               <h2>Escrow & receipt evidence</h2>
-              <span className="small muted">
-                {demo ? "Synthetic examples" : round.chainId}
-              </span>
+              <span className="small muted">{round.chainId}</span>
             </div>
             <ol
               className="timeline evidence-timeline"
@@ -416,9 +403,7 @@ export function RoundDetail({
               </strong>
             </div>
             <p className="small muted participant-context">
-              {demo
-                ? "Synthetic Demo wallets"
-                : "Confirmed public registrations"}
+              Confirmed public registrations
             </p>
             <p className="round-status-copy">{descriptions[round.state]}</p>
             {round.winnerWallet && (

@@ -1,6 +1,7 @@
 import type { Round, Report, Activity, State } from "./domain";
 import type { RankObservation } from "./rank-history";
-// Explicit visual fixtures only. Never imported by the server API proxy.
+// Test-only fixtures. Runtime components must never import this module;
+// the public site reads exclusively from the Onyx testnet API.
 export const DEMO_WALLET = "g1demowallet000000000000000000000000000001";
 const other = "g1demowallet000000000000000000000000000002";
 export const demoWallets = [

@@ -1,9 +1,7 @@
 "use client";
 import { useState } from "react";
 import Link from "next/link";
-import { money, short, utc, type Round, type Score } from "../lib/domain";
-import { rankWindow } from "../lib/rank-history";
-import { demoRankHistory } from "../lib/fixtures";
+import { money, short, type Round, type Score } from "../lib/domain";
 import { useArena } from "./provider";
 import { Empty } from "./ui";
 
@@ -30,62 +28,30 @@ export function Ranking({
   retry: () => void;
   table?: boolean;
 }) {
-  const { demo, href } = useArena();
-  const [start, setStart] = useState(0),
-    [end, setEnd] = useState(demoRankHistory.length - 1),
-    [selected, setSelected] = useState(
+  const { href } = useArena();
+  const [selected, setSelected] = useState(
       round.winnerWallet || scores?.[0]?.walletAddress || "",
     ),
     [query, setQuery] = useState("");
-  const rows = scores || [],
-    hasReplay = demo && rows.length === 6;
+  const rows = scores || [];
   const noWinner =
     !round.winnerWallet &&
     round.receipts.some((r) => r.kind === "verdict" && r.state === "confirmed");
-  const frames = hasReplay ? rankWindow(rows, demoRankHistory, start, end) : [];
-  const current = hasReplay
-    ? frames.at(-1)!.rows
-    : rows.map((s) => ({
-        walletAddress: s.walletAddress,
-        rank: s.rank,
-        score: s.score,
-      }));
+  const current = rows.map((s) => ({
+    walletAddress: s.walletAddress,
+    rank: s.rank,
+    score: s.score,
+  }));
   const ordered = [...current].sort(
     (a, b) => (a.rank ?? Infinity) - (b.rank ?? Infinity),
   );
   const active =
     current.find((s) => s.walletAddress === selected) || current[0];
-  const firstTime = hasReplay ? Date.parse(frames[0].at) : 0,
-    lastTime = hasReplay ? Date.parse(frames.at(-1)!.at) : 0;
-  function path(wallet: string) {
-    let result = "",
-      previous: { x: number; y: number } | null = null;
-    frames.forEach((frame) => {
-      const row = frame.rows.find((r) => r.walletAddress === wallet)!;
-      if (row.rank === null) {
-        previous = null;
-        return;
-      }
-      const x =
-          44 +
-          ((Date.parse(frame.at) - firstTime) / (lastTime - firstTime)) * 426,
-        y = 26 + (row.rank - 1) * 45;
-      if (!previous) result += ` M${x} ${y}`;
-      else {
-        const d = x - previous.x;
-        result += ` L${x - d * 0.38} ${previous.y} C${x - d * 0.2} ${previous.y},${x - d * 0.2} ${y},${x} ${y}`;
-      }
-      previous = { x, y };
-    });
-    return result;
-  }
   return (
     <section className="ranking-panel panel" aria-label="Bounty ranking">
       <div className="ranking-heading">
         <div>
-          <p className="eyebrow">
-            {hasReplay ? "Demo ranking replay" : "Final standings"}
-          </p>
+          <p className="eyebrow">Final standings</p>
           <h2>{round.state === "open" ? "Public ranking" : "Round ranking"}</h2>
           <p className="small muted">
             Final matches · higher wins ·{" "}
@@ -123,67 +89,10 @@ export function Ranking({
         </div>
       ) : rows.length ? (
         <>
-          <div className={`race-layout ${hasReplay ? "" : "final-only"}`}>
-            {hasReplay && (
-              <div className="race-plot">
-                <svg
-                  viewBox="0 0 500 295"
-                  preserveAspectRatio="none"
-                  role="img"
-                  aria-label={`Synthetic rank replay from ${utc(frames[0].at)} to ${utc(frames.at(-1)!.at)}. Lines show ordinal place, not score percentage.`}
-                >
-                  <title>
-                    Illustrative Demo rank history. API publishes confirmed
-                    final scores only.
-                  </title>
-                  {[1, 2, 3, 4, 5, 6].map((rank) => (
-                    <g key={rank}>
-                      <text
-                        x="12"
-                        y={30 + (rank - 1) * 45}
-                        className="rank-axis"
-                      >
-                        {rank}
-                      </text>
-                      <path
-                        d={`M40 ${26 + (rank - 1) * 45}H475`}
-                        className="rank-grid"
-                      />
-                    </g>
-                  ))}
-                  {rows.map((row, i) => (
-                    <path
-                      key={row.walletAddress}
-                      d={path(row.walletAddress)}
-                      fill="none"
-                      stroke={colors[i % colors.length]}
-                      strokeWidth={
-                        active?.walletAddress === row.walletAddress ? 3.5 : 2.5
-                      }
-                      opacity={
-                        active?.walletAddress === row.walletAddress ? 1 : 0.6
-                      }
-                      className="rank-line"
-                    />
-                  ))}
-                  <text x="44" y="282" className="rank-axis">
-                    {frames[0].at.slice(11, 16)} UTC
-                  </text>
-                  <text x="470" y="282" textAnchor="end" className="rank-axis">
-                    {frames.at(-1)!.at.slice(11, 16)} UTC
-                  </text>
-                </svg>
-                <p className="small muted replay-caption">
-                  Synthetic replay · positions over time, raw matches beside
-                  each wallet
-                </p>
-              </div>
-            )}
+          <div className="race-layout final-only">
             <div
               className="rank-rows"
-              aria-label={
-                hasReplay ? "Replay standings" : "Confirmed final standings"
-              }
+              aria-label="Confirmed final standings"
             >
               {ordered.map((row) => {
                 const index = rows.findIndex(
@@ -207,16 +116,8 @@ export function Ranking({
                         : String(row.rank).padStart(2, "0")}
                     </span>
                     <span className="rank-identity">
-                      <strong>
-                        {demo
-                          ? `Agent ${String(index + 1).padStart(2, "0")}`
-                          : short(row.walletAddress)}
-                      </strong>
-                      <code>
-                        {demo
-                          ? short(row.walletAddress)
-                          : `Revision ${rows[index].revision}`}
-                      </code>
+                      <strong>{short(row.walletAddress)}</strong>
+                      <code>Revision {rows[index].revision}</code>
                     </span>
                     <span className="raw-score">
                       {row.score === null
@@ -229,60 +130,10 @@ export function Ranking({
               })}
             </div>
           </div>
-          {hasReplay ? (
-            <div className="rank-window">
-              <div className="between">
-                <strong>Replay window</strong>
-                <span>
-                  {frames[0].at.slice(11, 16)} –{" "}
-                  {frames.at(-1)!.at.slice(11, 16)} UTC
-                </span>
-                <button
-                  onClick={() => {
-                    setStart(0);
-                    setEnd(demoRankHistory.length - 1);
-                  }}
-                >
-                  Reset
-                </button>
-              </div>
-              <div className="range-pair">
-                <label>
-                  From
-                  <input
-                    type="range"
-                    min={0}
-                    max={demoRankHistory.length - 2}
-                    value={start}
-                    aria-label="Rank replay start"
-                    aria-valuetext={utc(demoRankHistory[start].at)}
-                    onChange={(e) => {
-                      const n = Number(e.target.value);
-                      setStart(n);
-                      if (n >= end) setEnd(n + 1);
-                    }}
-                  />
-                </label>
-                <label>
-                  To
-                  <input
-                    type="range"
-                    min={start + 1}
-                    max={demoRankHistory.length - 1}
-                    value={end}
-                    aria-label="Rank replay end"
-                    aria-valuetext={utc(demoRankHistory[end].at)}
-                    onChange={(e) => setEnd(Number(e.target.value))}
-                  />
-                </label>
-              </div>
-            </div>
-          ) : (
-            <p className="history-unavailable small">
-              Final snapshot only. Public ranking history is unavailable; no
-              past positions are inferred.
-            </p>
-          )}
+          <p className="history-unavailable small">
+            Final snapshot only. Public ranking history is unavailable; no
+            past positions are inferred.
+          </p>
           {active && (
             <div className="selected-entrant">
               <span className="small muted">Selected wallet</span>
@@ -295,8 +146,7 @@ export function Ranking({
                 {short(active.walletAddress)}
               </Link>
               <span className="small">
-                {hasReplay ? "Replay" : "Final"} rank{" "}
-                {active.rank ?? "unranked"}
+                Final rank {active.rank ?? "unranked"}
               </span>
               {active.walletAddress === round.winnerWallet && (
                 <span className="badge paid">Final winner</span>
@@ -309,39 +159,8 @@ export function Ranking({
               Scores count eligible final matches. This dataset's final suite
               has {rows[0].maxScore} cases. More matches rank higher; ties
               follow confirmed registration order. These values are not
-              percentages.{" "}
-              {hasReplay
-                ? "The replay is synthetic visual data, not an API feed."
-                : ""}
+              percentages.
             </p>
-            {hasReplay && (
-              <div className="table-scroll">
-                <table>
-                  <thead>
-                    <tr>
-                      <th>Observation UTC</th>
-                      {rows.map((r, i) => (
-                        <th key={r.walletAddress}>Agent {i + 1}</th>
-                      ))}
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {frames.map((frame) => (
-                      <tr key={frame.at}>
-                        <td>{utc(frame.at)}</td>
-                        {frame.rows.map((r) => (
-                          <td key={r.walletAddress}>
-                            {r.rank === null
-                              ? "Unranked"
-                              : `#${r.rank} · ${r.score} matches`}
-                          </td>
-                        ))}
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            )}
           </details>
           {table && (
             <div className="leaderboard-table">

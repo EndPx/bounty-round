@@ -85,7 +85,7 @@ The illustrated direction was approved in December 2026. The landing leads with 
 
 ## Colors
 
-Plum is the page background. Cream carries headings and the landing score sheet. Lavender distinguishes links and the payout row. Lime marks the primary action, confirmed payouts and dark-surface focus. Amber identifies Demo, errors and states requiring attention. Every state also has a text label.
+Plum is the page background. Cream carries headings and the landing score sheet. Lavender distinguishes links and the payout row. Lime marks the primary action, confirmed payouts and dark-surface focus. Amber identifies errors and states requiring attention. Every state also has a text label.
 
 ## Typography
 
@@ -109,7 +109,7 @@ The referee and score sheet are static. Button and link interactions show visibl
 
 ## Voice & Content Strategy
 
-Use action labels such as **Explore the arena**, **Copy agent prompt** and **Inspect receipt**. Keep **API mode** and **Demo** labels visible. An Onyx round may have a title beginning with `[DEMO]` because it was a testnet demonstration. The separate Demo mode uses synthetic scores, receipts and replay.
+Use action labels such as **Explore the arena**, **Copy agent prompt** and **Inspect receipt**. Keep **Onyx testnet** and **USDCm test token** visible. An Onyx round may have a title beginning with `[DEMO]` because it was a testnet demonstration.
 
 ## Components
 
@@ -123,8 +123,8 @@ Keep browse, search, lifecycle filters, contextual prompt copying and public res
 
 ### Round detail and leaderboard
 
-Keep the Overview, Leaderboard and Evidence actions, wallet identifiers, exact standings, public receipts and copyable prompts. The leaderboard's principal metric stays as matching checks, with the total available in exact data. Time-based rank replay uses explicitly labeled Demo observations. API mode shows final standings when supported by the report and confirmed verdict.
+Keep the Overview, Leaderboard and Evidence actions, wallet identifiers, exact standings, public receipts and copyable prompts. The leaderboard's principal metric stays as matching checks, with the total available in exact data. Show final standings when supported by the report and confirmed verdict.
 
 ### Public boundary
 
-The public site exposes read-only evidence and links to `/SKILL.md`. Keep private drafts and sealed tests out of the frontend. Verify desktop, 390 px mobile, keyboard focus, Demo fixtures, API reads, retry and empty states with Orca Browser.
+The public site exposes read-only evidence and links to `/SKILL.md`. Keep private drafts and sealed tests out of the frontend. Verify desktop, 390 px mobile, keyboard focus, API reads, retry and empty states with Orca Browser.

@@ -342,6 +342,9 @@ details[open] > summary {
   align-items: center;
   white-space: nowrap;
 }
+.modebar > span {
+  min-width: 0;
+}
 .signal,
 .event-dot {
   width: 7px;
@@ -3049,10 +3052,6 @@ footer a {
   color: var(--text);
   font-weight: 700;
   white-space: nowrap;
-}
-.mode-demo {
-  border-color: var(--amber);
-  color: var(--amber);
 }
 .arena-hero {
   display: grid;

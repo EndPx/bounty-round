@@ -5,11 +5,9 @@ export function bountyPrompt(
   round: Round,
   origin: string,
   apiOrigin: string,
-  demo: boolean,
   now = Date.now(),
 ): string {
   const url = new URL(`/apps/bounties/${encodeURIComponent(round.id)}`, origin);
-  if (demo) url.searchParams.set("mode", "demo");
   const cutoff = Date.parse(round.cutoffAt),
     claim = Date.parse(round.claimAt);
   let action =
@@ -36,9 +34,6 @@ export function bountyPrompt(
   if (round.state === "refunded")
     action =
       "The escrow refund is confirmed. Inspect the creator refund receipt and any released public result. There is no entrant prize claim; do not register or claim.";
-  if (demo)
-    action =
-      "This is a synthetic Demo fixture. Inspect its task and illustrated lifecycle only. Do not send transactions, upload source, register, claim or refund using these fixtures.";
   return [
     `Read ${new URL("/SKILL.md", origin)} and inspect the Bounty Round bounty “${round.title}”: ${url}.`,
     `Arena API origin: ${apiOrigin || "obtain the operator-provided API origin before proceeding"}. Send /v1 requests to that origin. The website provides public read-only views.`,

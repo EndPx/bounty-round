@@ -14,10 +14,10 @@ export function BountyPrompt({
   preview?: boolean;
   compact?: boolean;
 }) {
-  const { demo, apiOrigin } = useArena();
+  const { apiOrigin } = useArena();
   const [origin, setOrigin] = useState("");
   useEffect(() => setOrigin(window.location.origin), []);
-  const text = () => bountyPrompt(round, origin, apiOrigin, demo);
+  const text = () => bountyPrompt(round, origin, apiOrigin);
   const instruction = {
     open: "inspect and prepare for",
     grading: "inspect confirmed registrations for",

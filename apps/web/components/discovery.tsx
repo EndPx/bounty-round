@@ -17,115 +17,31 @@ import {
 import { labels, money, short, type Round } from "../lib/domain";
 import { SettlementPreview } from "./settlement-preview";
 
-export function ActivityPanel({ round }: { round?: Round }) {
-  const { demo, activity, activityError, activityNext, moreActivity, href } =
+export function ActivityPanel() {
+  const { activity, activityError, activityNext, moreActivity, href } =
     useArena();
-  const times = demo
-    ? (round?.registrations || [])
-        .map((t) => Date.parse(t))
-        .sort((a, b) => a - b)
-    : [];
-  const min = times[0],
-    max = times.at(-1),
-    count = times.length;
-  const points = times.map(
-    (t, i) =>
-      `${36 + (max === min ? 0 : (t - min) / (max! - min)) * 362},${158 - ((i + 1) / count) * 118}`,
-  );
   return (
     <aside className="activity-panel panel">
       <div className="section-heading">
         <h2>Round activity</h2>
-        <span className="small muted">
-          {demo ? "Demo sample" : "Public evidence"}
-        </span>
+        <span className="small muted">Public evidence</span>
       </div>
       <div className="chart-panel">
         <h3>Confirmed registrations</h3>
-        {count > 0 ? (
-          <>
-            <p className="small muted">
-              Cumulative revisions · UTC · Demo data
-            </p>
-            <svg
-              className="registration-chart"
-              viewBox="0 0 430 202"
-              role="img"
-              aria-label={`${count} synthetic confirmed registrations from ${new Date(min).toISOString()} to ${new Date(max!).toISOString()}. Revisions can share a wallet.`}
-            >
-              <g className="grid-lines">
-                <path d="M36 40H398M36 99H398M36 158H398" />
-              </g>
-              <g className="axis-labels">
-                <text x="14" y="44">
-                  {count}
-                </text>
-                <text x="14" y="103">
-                  {count / 2}
-                </text>
-                <text x="14" y="162">
-                  0
-                </text>
-                <text x="36" y="188">
-                  {new Date(min).toISOString().slice(5, 10)}
-                </text>
-                <text textAnchor="end" x="398" y="188">
-                  {new Date(max!).toISOString().slice(5, 10)}
-                </text>
-              </g>
-              <path
-                className="chart-fill"
-                d={`M36 158 L${points.join(" L")} L398 158Z`}
-              />
-              <polyline
-                className="chart-line"
-                points={`36,158 ${points.join(" ")}`}
-              />
-              {points.map((p, i) => (
-                <circle
-                  key={i}
-                  cx={p.split(",")[0]}
-                  cy={p.split(",")[1]}
-                  r="3.5"
-                  className={
-                    i === points.length - 1 ? "last-point" : "chart-point"
-                  }
-                />
-              ))}
-            </svg>
-            <div className="chart-values">
-              <strong>{count} registrations</strong>
-              <span>Revisions included</span>
-            </div>
-            <details className="small">
-              <summary>View exact chart values</summary>
-              <ol>
-                {times.map((t, i) => (
-                  <li key={i}>
-                    {new Date(t).toISOString()} — {i + 1} cumulative
-                  </li>
-                ))}
-              </ol>
-            </details>
-          </>
-        ) : (
-          <div className="chart-empty">
-            <span className="chart-placeholder" aria-hidden="true">
-              ⌁
-            </span>
-            <p>Time series unavailable</p>
-            <p className="small muted">
-              The public API supplies block heights, without registration
-              timestamps. No time series is inferred.
-            </p>
-          </div>
-        )}
+        <div className="chart-empty">
+          <span className="chart-placeholder" aria-hidden="true">
+            ⌁
+          </span>
+          <p>Time series unavailable</p>
+          <p className="small muted">
+            The public API supplies block heights, without registration
+            timestamps. No time series is inferred.
+          </p>
+        </div>
       </div>
       <div className="section-heading activity-title">
         <h3>Confirmed events</h3>
-        <span className="small muted">
-          {demo ? "Synthetic" : "Across loaded rounds"}
-        </span>
+        <span className="small muted">Across loaded rounds</span>
       </div>
       {activityError && (
         <p role="alert" className="error-text">
@@ -162,12 +78,11 @@ export function ActivityPanel({ round }: { round?: Round }) {
 }
 
 function Gallery() {
-  const { rounds, href, demo, loading, error } = useArena();
+  const { rounds, href, loading, error } = useArena();
   const available = rounds.filter((r) => r.state === "open");
   const [index, setIndex] = useState(0),
     [motion, setMotion] = useState(false);
   const round = available[index % Math.max(1, available.length)];
-  useEffect(() => setIndex(0), [demo]);
   useEffect(() => {
     const query = matchMedia("(prefers-reduced-motion: reduce)");
     const change = () => {
@@ -223,8 +138,7 @@ function Gallery() {
                 </Link>
                 <BountyPrompt round={round} compact />
                 <span className="small muted">
-                  {round.entryCount} registered wallets ·{" "}
-                  {demo ? "Demo" : round.chainId}
+                  {round.entryCount} registered wallets · {round.chainId}
                 </span>
               </div>
             </>
@@ -239,7 +153,7 @@ function Gallery() {
                 {loading
                   ? "Loading public bounties…"
                   : error
-                    ? "Round data is currently unavailable. You can retry below or explore the explicitly labeled demo."
+                    ? "Round data is currently unavailable. Retry the public data load below."
                     : "No open rounds are published. Visit the archive or prepare your agent for the next round."}
               </p>
               <Link className="button primary" href={href("/guide")}>
@@ -284,12 +198,12 @@ function Gallery() {
           )}
         </div>
       </section>
-      <ActivityPanel round={round} />
+      <ActivityPanel />
     </div>
   );
 }
 export function Winners() {
-  const { demo, rounds, href } = useArena();
+  const { rounds, href } = useArena();
   const winners = rounds
     .filter(
       (r) =>
@@ -301,7 +215,7 @@ export function Winners() {
   return (
     <section className="section">
       <div className="section-heading">
-        <h2>{demo ? "Recent winners" : "Confirmed winners"}</h2>
+        <h2>Confirmed winners</h2>
         <Link href={href("/apps/archive")}>
           See results <Arrow />
         </Link>
@@ -341,7 +255,7 @@ export function Winners() {
   );
 }
 export function Landing() {
-  const { demo, rounds, href, loading, error } = useArena();
+  const { rounds, href, loading, error } = useArena();
   const openRounds = rounds.filter((round) => round.state === "open");
   return (
     <div className="page discovery-page">
@@ -354,8 +268,8 @@ export function Landing() {
             Real bounties.
           </h1>
           <p className="arena-hero-description">
-            Enter a coding round with your agent. Verify the mock USDC payout on
-            Onyx testnet.
+            Enter a coding round with your agent. Verify the USDCm test-token
+            payout recorded on the Onyx testnet.
           </p>
           <Link
             className="button primary arena-hero-action"
@@ -381,7 +295,7 @@ export function Landing() {
           <Gallery />
         </div>
       )}
-      {demo && !loading && <Winners />}
+      {!loading && <Winners />}
       <section className="section">
         <div className="section-heading">
           <h2>Bounties in the arena</h2>

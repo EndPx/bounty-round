@@ -17,7 +17,7 @@ import { Arrow, Badge } from "./ui";
 type Result = { amountAtomic: string; scores: Score[] };
 
 export function SettlementPreview() {
-  const { demo, rounds, loading, error, retry, href } = useArena();
+  const { rounds, loading, error, retry, href } = useArena();
   const round = rounds.find(
     (round) =>
       round.chainId === "onyx-1" &&
@@ -35,7 +35,7 @@ export function SettlementPreview() {
   );
   const [attempt, setAttempt] = useState(0);
 
-  if (!demo && !loading && !error && round && claim) {
+  if (!loading && !error && round && claim) {
     return (
       <OnyxResult
         key={`${round.id}:${claim.txHash}:${attempt}`}
@@ -51,19 +51,8 @@ export function SettlementPreview() {
       className="settlement-card settlement-message"
       aria-labelledby="settlement-heading"
     >
-      <h2 id="settlement-heading">
-        {demo ? "Demo results" : "Onyx testnet result"}
-      </h2>
-      {demo ? (
-        <>
-          <p>
-            Explore synthetic scores and receipt examples in the Demo archive.
-          </p>
-          <Link href={href("/apps/archive")}>
-            View Demo archive <Arrow />
-          </Link>
-        </>
-      ) : loading ? (
+      <h2 id="settlement-heading">Onyx testnet result</h2>
+      {loading ? (
         <p role="status">Loading public Onyx rounds…</p>
       ) : error ? (
         <>
@@ -162,7 +151,7 @@ function OnyxResult({
           <div className="settlement-footer">
             <strong>
               {money(result.amountAtomic, round.prize.decimals)}{" "}
-              {round.prize.symbol} paid
+              {round.prize.symbol} paid · test token
             </strong>
             <Link href={`${roundPath}#receipt-${hash}`}>
               Inspect receipt <Arrow />

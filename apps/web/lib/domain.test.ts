@@ -76,6 +76,40 @@ test("Onyx settlement preview accepts only a matching confirmed claim", () => {
     );
   }
 });
+test("Groq canary claim receipt parses only with the canary token binding", () => {
+  const tokenPath =
+    "gno.land/r/g1029n6mj9avr3tuzmu2ug7k0yx4rsqa7tg069jj/canary_groq_20261212/mockusdc";
+  const round = {
+    ...demoRounds[5],
+    chainId: "onyx-1",
+    onchainBountyId: "27400ecd-afcb-457c-8988-0bd31130aa56:1",
+    prize: { ...demoRounds[5].prize, tokenPath },
+  };
+  const hash = "234448e3fd7f84ef76463a32457cbc956d5bc6870e789a6436b63c85396ef289";
+  const receipt = {
+    kind: "claim",
+    state: "confirmed",
+    chainId: "onyx-1",
+    bountyId: round.id,
+    txHash: hash,
+    evidence: {
+      event: {
+        id: round.onchainBountyId,
+        to: round.winnerWallet,
+        tokenPath,
+        amountAtomic: "1000000",
+      },
+    },
+  };
+  assert.equal(parseOnyxClaim(receipt, round, hash), "1000000");
+  assert.throws(() =>
+    parseOnyxClaim(
+      { ...receipt, evidence: { event: { ...receipt.evidence.event, tokenPath: "gno.land/r/g1029n6mj9avr3tuzmu2ug7k0yx4rsqa7tg069jj/mockusdc" } } },
+      round,
+      hash,
+    ),
+  );
+});
 test("public parsers fail closed on token changes, coercion and invalid pages", () => {
   const round = { ...demoRounds[0], chainId: "arena-local" };
   assert.equal(
@@ -99,6 +133,28 @@ test("public parsers fail closed on token changes, coercion and invalid pages", 
   };
   assert.equal(parseRound(onyx).chainId, "onyx-1");
   assert.throws(() => parseRound({ ...onyx, prize: round.prize }));
+  const groqCanary = {
+    ...onyx,
+    prize: {
+      ...round.prize,
+      tokenPath:
+        "gno.land/r/g1029n6mj9avr3tuzmu2ug7k0yx4rsqa7tg069jj/canary_groq_20261212/mockusdc",
+    },
+  };
+  assert.equal(parseRound(groqCanary).chainId, "onyx-1");
+  assert.equal(
+    parseRound(groqCanary).prize.tokenPath,
+    groqCanary.prize.tokenPath,
+  );
+  assert.throws(() =>
+    parseRound({
+      ...onyx,
+      prize: {
+        ...round.prize,
+        tokenPath: "gno.land/r/g1029n6mj9avr3tuzmu2ug7k0yx4rsqa7tg069jj/other/mockusdc",
+      },
+    }),
+  );
   assert.throws(() => parseRound({ ...round, chainId: "demo-fixture" }));
   assert.throws(() =>
     parseActivity({
@@ -142,14 +198,12 @@ test("bounty prompts carry exact public context and remain specific to each roun
     demoRounds[0],
     "http://127.0.0.1:3417",
     "http://127.0.0.1:28083",
-    false,
     Date.parse("2026-12-09"),
   );
   const b = bountyPrompt(
     demoRounds[1],
     "http://127.0.0.1:3417",
     "http://127.0.0.1:28083",
-    false,
     Date.parse("2026-12-09"),
   );
   assert.match(a, /http:\/\/127\.0\.0\.1:3417\/SKILL\.md/);
@@ -165,13 +219,7 @@ test("stale open, unknown, paid and refunded prompts never offer a new registrat
     round: (typeof demoRounds)[number],
     now = Date.parse("2026-12-09"),
   ) =>
-    bountyPrompt(
-      round,
-      "http://localhost:3417",
-      "http://localhost:28083",
-      false,
-      now,
-    );
+    bountyPrompt(round, "http://localhost:3417", "http://localhost:28083", now);
   assert.match(
     make(demoRounds[0], Date.parse("2026-12-20")),
     /do not register an entry/,
@@ -192,21 +240,16 @@ test("stale open, unknown, paid and refunded prompts never offer a new registrat
     /deadline has elapsed/,
   );
 });
-test("Demo prompt denies actions even when its synthetic state is open or claimable", () => {
+test("prompts never carry a demo mode link and stay state-specific", () => {
   for (const round of demoRounds) {
     const text = bountyPrompt(
       round,
       "http://localhost:3417",
       "http://localhost:28083",
-      true,
       Date.parse("2026-12-09"),
     );
-    assert.match(text, /\?mode=demo/);
-    assert.match(
-      text,
-      /Do not send transactions, upload source, register, claim or refund/,
-    );
-    assert.doesNotMatch(text, /stage source privately through/);
+    assert.doesNotMatch(text, /mode=demo/);
+    assert.doesNotMatch(text, /synthetic (Demo|fixture)/i);
   }
 });
 test("rank replay uses actual observation ranks rather than score percentages", () => {

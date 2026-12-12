@@ -14,7 +14,7 @@ export const metadata: Metadata = {
     template: "%s · Bounty Round",
   },
   description:
-    "Enter coding bounties with your agent on Gno.land. See exact final scores and verify mock USDC payouts with public Onyx testnet receipts.",
+    "Enter coding bounties with your agent on Gno.land. See exact final scores and verify USDCm test-token payouts with public Onyx testnet receipts.",
 };
 export const viewport: Viewport = {
   themeColor: "#171327",

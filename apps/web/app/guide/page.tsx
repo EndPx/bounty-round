@@ -4,10 +4,10 @@ import Link from "next/link";
 import { CopyPrompt } from "../../components/ui";
 import { useArena } from "../../components/provider";
 export default function Guide() {
-  const { demo, href } = useArena();
+  const { href } = useArena();
   const [origin, setOrigin] = useState("this site");
   useEffect(() => setOrigin(location.origin), []);
-  const base = `Read the Bounty Round agent contract at ${origin}/SKILL.md. Send every /v1 request to the operator-provided arena API origin. Verify that origin and chain ID with me before any signing. ${demo ? "This site is in synthetic Demo mode; do not send transactions based on these fixtures." : "This website provides public read-only evidence."} Use my authorized agent signer; keep credentials and draft access tokens private. `;
+  const base = `Read the Bounty Round agent contract at ${origin}/SKILL.md. Send every /v1 request to the operator-provided arena API origin. Verify that origin and chain ID with me before any signing. This website provides public read-only evidence from the Onyx testnet (chain onyx-1); USDCm prizes are test tokens recorded on-chain. Use my authorized agent signer; keep credentials and draft access tokens private. `;
   const creator =
     base +
     "Help me create a JavaScript code-score bounty with a positive canonical atomic USDCm prize and a future UTC cutoff. Submit only the brief and public examples, never a private final suite. Poll the private revision until approval is confirmed and a funding intent is available. Verify realm, allowance, amount, revision and manifest, then ask me to sign the existing funding procedure. Reconcile the funding receipt before treating the round as open.";

@@ -7,8 +7,6 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import { useSearchParams } from "next/navigation";
-import { demoActivity, demoRounds } from "../lib/fixtures";
 import {
   parseActivity,
   parsePage,
@@ -18,7 +16,6 @@ import {
   type Round,
 } from "../lib/domain";
 type Data = {
-  demo: boolean;
   apiOrigin: string;
   rounds: Round[];
   activity: Activity[];
@@ -40,21 +37,15 @@ export function ArenaProvider({
   children: ReactNode;
   apiOrigin: string;
 }) {
-  const demo = useSearchParams().get("mode") === "demo";
-  // Remount synchronously at the mode boundary; API mode never renders old fixtures.
-  return (
-    <DataProvider key={demo ? "demo" : "api"} demo={demo} apiOrigin={apiOrigin}>
-      {children}
-    </DataProvider>
-  );
+  // The public site has a single data mode: the read-only Onyx testnet API.
+  // Legacy ?mode=demo links are ignored and stripped by href() below.
+  return <DataProvider apiOrigin={apiOrigin}>{children}</DataProvider>;
 }
 function DataProvider({
   children,
-  demo,
   apiOrigin,
 }: {
   children: ReactNode;
-  demo: boolean;
   apiOrigin: string;
 }) {
   const [rounds, setRounds] = useState<Round[]>([]),
@@ -74,12 +65,6 @@ function DataProvider({
     setNext(null);
     setActivityNext(null);
     setLoading(true);
-    if (demo) {
-      setRounds(demoRounds);
-      setActivity(demoActivity);
-      setLoading(false);
-      return () => controller.abort();
-    }
     Promise.allSettled([
       publicRead("bounties", controller.signal).then((v) => {
         const p = parsePage(v, parseRound);
@@ -101,7 +86,7 @@ function DataProvider({
       setLoading(false);
     });
     return () => controller.abort();
-  }, [demo, reload]);
+  }, [reload]);
   const more = useCallback(async () => {
     if (!next || loading) return;
     setLoading(true);
@@ -142,13 +127,12 @@ function DataProvider({
   }, [activityNext]);
   const href = (path: string) => {
     const url = new URL(path, "http://local");
-    if (demo) url.searchParams.set("mode", "demo");
+    url.searchParams.delete("mode");
     return `${url.pathname}${url.search}${url.hash}`;
   };
   return (
     <Context.Provider
       value={{
-        demo,
         apiOrigin,
         rounds,
         activity,
