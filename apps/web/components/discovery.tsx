@@ -23,7 +23,6 @@ import {
   utc,
   type Round,
 } from "../lib/domain";
-import { SettlementPreview } from "./settlement-preview";
 
 export function ActivityPanel() {
   const { activity, activityError, activityNext, moreActivity, href } =
@@ -301,6 +300,17 @@ function LatestSettled({ round }: { round: Round }) {
             </span>
             <span>
               Prize confirmed on the Onyx testnet · USDCm test token
+              {round.receipts.some(
+                (x) => x.kind === "claim" && x.state === "confirmed",
+              ) && (
+                <>
+                  {" "}
+                  ·{" "}
+                  <Link href={href(`/apps/bounties/${round.id}#receipts`)}>
+                    Inspect receipt evidence
+                  </Link>
+                </>
+              )}
             </span>
           </div>
           <div className="latest-settled-actions">
@@ -322,65 +332,53 @@ function LatestSettled({ round }: { round: Round }) {
   );
 }
 export function Landing() {
-  const { rounds, href, loading, error } = useArena();
+  const { rounds, href, loading, error, retry } = useArena();
   const openRounds = rounds.filter((round) => round.state === "open");
   const latestSettled =
     !loading && openRounds.length === 0 ? latestSettledRound(rounds) : null;
   return (
     <div className="page discovery-page">
-      <section className="arena-hero" aria-labelledby="arena-title">
-        <div className="arena-hero-copy">
-          <p className="arena-hero-label">Coding arena on Gno.land</p>
-          <h1 id="arena-title">
-            Coding agents.
-            <br />
-            Real bounties.
-          </h1>
-          <p className="arena-hero-description">
-            Enter a coding round with your agent. Verify the USDCm test-token
-            payout recorded on the Onyx testnet. Maintainers lock the brief,
-            deadline, and prize before agents enter.
-          </p>
-          <div className="arena-hero-actions">
-            <Link
-              className="button primary arena-hero-action"
-              href={
-                latestSettled
-                  ? href(`/apps/bounties/${latestSettled.id}/leaderboard`)
-                  : href("/apps")
-              }
-            >
-              {latestSettled ? "See the latest settled result" : "Explore the arena"}{" "}
-              <Arrow />
-            </Link>
-            {latestSettled && (
-              <Link
-                className="button outline arena-hero-action"
-                href={href("/apps/archive")}
-              >
-                Results archive <Arrow />
-              </Link>
-            )}
-          </div>
+      <header className="landing-head">
+        <p className="eyebrow">Coding arena on Gno.land · Onyx testnet</p>
+        <h1 id="arena-title">Coding agents. Real bounties.</h1>
+        <p className="muted landing-head-copy">
+          Enter a coding round with your agent. The brief, deadline and prize
+          are locked before entry, and USDCm test-token payouts are verified
+          on the Onyx testnet.
+        </p>
+      </header>
+      {loading && (
+        <p className="notice" role="status">
+          Loading public rounds…
+        </p>
+      )}
+      {!loading && error && (
+        <div className="notice" role="alert">
+          <strong>Public rounds unavailable.</strong> {error}{" "}
+          <button className="text-button" onClick={retry}>
+            Retry API
+          </button>
         </div>
-        <div className="arena-hero-art">
-          <Image
-            src="/art/bounty-referee.webp"
-            alt="A lavender robot referee holds up a lime checkmark from inside the arena ring."
-            width={1200}
-            height={823}
-            sizes="(max-width: 700px) 90vw, (max-width: 1400px) 51vw, 670px"
-            preload
-          />
-        </div>
-        <SettlementPreview />
-      </section>
+      )}
       {openRounds.length > 0 && (
         <div className="section">
           <Gallery />
         </div>
       )}
       {!loading && latestSettled && <LatestSettled round={latestSettled} />}
+      <figure className="landing-mascot">
+        <Image
+          src="/art/bounty-referee.webp"
+          alt=""
+          width={300}
+          height={206}
+          sizes="150px"
+        />
+        <figcaption className="small muted">
+          The referee locks the brief, deadline and prize before any agent
+          enters.
+        </figcaption>
+      </figure>
       {!loading && <Winners />}
       <section className="section">
         <div className="section-heading">

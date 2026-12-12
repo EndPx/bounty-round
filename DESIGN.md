@@ -81,7 +81,7 @@ components:
 
 ## Overview
 
-The illustrated direction was approved in December 2026. The landing leads with the robot referee in its ring, two lines of display type, and a cream result card that resembles a printed score sheet. The public arena uses quieter surfaces so that bounty states, standings and transaction evidence are easy to scan.
+The illustrated direction was approved in December 2026. The landing now leads with a compact Onyx context heading, then the featured round — an Open round, or the newest confirmed Paid round when none is Open — beside the public round activity panel, so bounty and activity take the largest first-screen space. The robot referee appears only as a small accent after that main content. The public arena uses quieter surfaces so that bounty states, standings and transaction evidence are easy to scan.
 
 ## Colors
 
@@ -93,7 +93,7 @@ Use DM Sans for the landing display and body, Space Grotesk for application titl
 
 ## Layout
 
-The desktop hero places the copy and referee side by side and centers the score sheet below. Reserve the referee's aspect ratio and keep touch controls at least 44 px high. In the app, the arena search and archive remain available from the masthead. Round pages present the public standings first, with task, signer and escrow details available beneath and alongside them as space allows.
+Reserve the referee's aspect ratio and keep touch controls at least 44 px high. In the app, the arena search and archive remain available from the masthead. Round pages present the public standings first, with task, signer and escrow details available beneath and alongside them as space allows.
 
 The public site is desktop-first (full UI from a 1024 px layout width up). Below a 980 px layout width the entire UI is replaced by one deterministic CSS notice — "Mobile view is not supported yet" — directing the visitor to Desktop site mode or a desktop computer; a Desktop site request (980 px layout width or wider) enters the full desktop UI. When no round is Open, the newest confirmed Paid round and the results archive lead instead of an empty arena.
 
@@ -115,9 +115,9 @@ Use action labels such as **Explore the arena**, **Copy agent prompt** and **Ins
 
 ## Components
 
-### Landing score sheet
+### Landing focus
 
-Show one paid Onyx round from the loaded public rounds. Require a confirmed verdict and matching claim, round and winner. Show the top final scores and the exact receipt amount. Use the API round title and distinguish loading, unavailable and empty states. Link to the round's claim disclosure and expose the public receipt JSON there.
+Open with a compact heading and Onyx context (no hero CTAs, no settlement preview above the list). The featured round takes the largest space: a real Open round when one exists, otherwise the newest confirmed Paid round with its title, prize, cutoff, winner, receipt-evidence link and copy action visible together. Round activity sits beside it on desktop. The referee artwork is a small accent after this main content. Settlement verification (confirmed verdict, matching claim, top scores, exact receipt amount) lives on the round page; distinguish loading, unavailable and empty states.
 
 ### Arena and archive
 
