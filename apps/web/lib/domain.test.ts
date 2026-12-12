@@ -199,7 +199,7 @@ test("score chart rejects inconsistent or impossible scales", () => {
   );
 });
 
-test("bounty prompts carry exact public context and remain specific to each round", () => {
+test("bounty prompts stay short, point at the round, and remain specific to each round", () => {
   const a = bountyPrompt(
     demoRounds[0],
     "http://127.0.0.1:3417",
@@ -215,9 +215,10 @@ test("bounty prompts carry exact public context and remain specific to each roun
   assert.match(a, /http:\/\/127\.0\.0\.1:3417\/SKILL\.md/);
   assert.ok(a.includes(`/apps/bounties/${demoRounds[0].id}`));
   assert.ok(a.includes("Arena API origin: http://127.0.0.1:28083"));
-  assert.ok(a.includes("Prize: 1000000 atomic USDCm"));
-  assert.ok(a.includes("exporting solve(input)"));
-  assert.ok(b.includes(demoRounds[1].title));
+  assert.match(a, /confirm the operator origin/);
+  assert.ok(!a.includes(demoRounds[0].title));
+  assert.ok(!b.includes(demoRounds[1].title));
+  assert.ok(a.split("\n").length <= 3);
   assert.notEqual(a, b);
 });
 test("public prompts use the explicit public origin and never advertise a loopback /v1 API", () => {
@@ -231,17 +232,13 @@ test("public prompts use the explicit public origin and never advertise a loopba
     );
     assert.ok(text.includes(`Read ${PUBLIC_ORIGIN}/SKILL.md`));
     assert.ok(text.includes(`${PUBLIC_ORIGIN}/apps/bounties/${paid.id}`));
-    assert.ok(
-      text.includes(`${PUBLIC_ORIGIN}/api/public/bounties/${paid.id}/report`),
-    );
+    assert.match(text, /Review the final result and Onyx payout read-only/);
+    assert.match(text, /do not register or claim again/);
+    assert.ok(text.split("\n").length <= 3);
+    assert.ok(text.length < 300);
+    assert.ok(!text.includes(paid.title));
     assert.doesNotMatch(text, /127\.0\.0\.1/);
-    assert.doesNotMatch(text, /Send \/v1 requests to that origin/);
-    assert.match(
-      text,
-      /Do not send \/v1 or any mutation .* to this public origin/,
-    );
-    assert.match(text, /separate operator-provided arena API origin/);
-    assert.match(text, /Do not register or claim again/);
+    assert.doesNotMatch(text, /\/v1/);
   }
   assert.equal(
     promptContext(PUBLIC_ORIGIN, "https://operator.example").mode,
@@ -268,16 +265,11 @@ test("both live Vercel aliases stay public and canonicalize despite an HTTPS ope
     );
     assert.ok(text.includes(`Read ${PUBLIC_ORIGIN}/SKILL.md`));
     assert.ok(text.includes(`${PUBLIC_ORIGIN}/apps/bounties/${paid.id}`));
-    assert.ok(
-      text.includes(`${PUBLIC_ORIGIN}/api/public/bounties/${paid.id}/report`),
-    );
+    assert.ok(text.split("\n").length <= 3);
+    assert.ok(text.length < 300);
     assert.doesNotMatch(text, /gnome-tavern-coding-arena/);
     assert.doesNotMatch(text, /api\.operator\.example/);
-    assert.doesNotMatch(text, /Send \/v1 requests to that operator origin/);
-    assert.match(
-      text,
-      /Do not send \/v1 or any mutation .* to this public origin/,
-    );
+    assert.doesNotMatch(text, /\/v1/);
   }
 });
 test("operator prompts on loopback keep the local /v1 backend", () => {
@@ -330,22 +322,22 @@ test("stale open, unknown, paid and refunded prompts never offer a new registrat
     bountyPrompt(round, "http://localhost:3417", "http://localhost:28083", now);
   assert.match(
     make(demoRounds[0], Date.parse("2026-12-20")),
-    /do not register an entry/,
+    /do not register/,
   );
   assert.match(
     make({ ...demoRounds[0], state: "unknown" }),
-    /do not sign any action/,
+    /no signing action/,
   );
-  assert.match(make(demoRounds[5]), /Do not register or claim again/);
-  assert.match(make(demoRounds[6]), /There is no entrant prize claim/);
-  assert.doesNotMatch(make(demoRounds[5]), /stage source privately/);
+  assert.match(make(demoRounds[5]), /do not register or claim again/);
+  assert.match(make(demoRounds[6]), /no entrant claim/);
+  assert.doesNotMatch(make(demoRounds[5]), /writing or signing/);
   assert.match(
     make({ ...demoRounds[4], winnerWallet: null }),
-    /do not submit a prize claim/,
+    /do not claim/,
   );
   assert.match(
     make(demoRounds[4], Date.parse("2026-12-20")),
-    /deadline has elapsed/,
+    /deadline has passed/,
   );
 });
 test("prompts never carry a demo mode link and stay state-specific", () => {

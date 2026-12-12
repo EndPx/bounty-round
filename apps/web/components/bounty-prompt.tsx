@@ -38,7 +38,7 @@ export function BountyPrompt({
             <strong>{round.title}</strong>.
           </p>
           <details>
-            <summary>View full bounty prompt</summary>
+            <summary>Preview agent prompt</summary>
             <pre>{origin ? text() : "Preparing the public task context…"}</pre>
             <p className="small muted">
               {context.mode === "public" ? (
