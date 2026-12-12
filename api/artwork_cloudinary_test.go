@@ -489,7 +489,7 @@ func proposalJSON(artwork, artworkURL string) string {
 func TestCloudinaryArtworkUploadAuthenticatedDisposableDB(t *testing.T) {
 	dsn := os.Getenv("ARENA_ARTWORK_TEST_DATABASE_URL")
 	if dsn == "" {
-		t.Skip("set ARENA_ARTWORK_TEST_DATABASE_URL against a disposable database with db/001_arena.sql and db/003_cloudinary_artwork.sql applied")
+		t.Skip("set ARENA_ARTWORK_TEST_DATABASE_URL against a disposable database with db/001_arena.sql, db/003_cloudinary_artwork.sql and db/004_cloudinary_artwork_fixed.sql applied")
 	}
 	db, err := sql.Open("pgx", dsn)
 	if err != nil {
