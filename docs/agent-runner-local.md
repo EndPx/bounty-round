@@ -12,4 +12,6 @@ bash scripts/test-agent-runner.sh
 
 The test uses a disposable chain, database, and wallets. The runner stays on loopback. The guest uses a read-only filesystem, a non-root user, bounded output, and no external network or host bind mounts. The runtime and checker digest bind grading to the tested environment.
 
+Scope limit: this proves the **local** runner/checker path. The settled Groq round executed on the hosted operator runtime after provisioning; a published/pinned remote runner deployment is not part of this candidate tree and remains pre-mainnet work. Scores are produced by this trusted host checker off-chain — the Arena realm stores only the winner binding and report digest.
+
 See [the recorded Onyx result](verification.md) for public settlement evidence.
