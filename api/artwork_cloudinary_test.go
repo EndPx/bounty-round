@@ -76,6 +76,134 @@ func TestCloudinarySignaturePinsSortedDigest(t *testing.T) {
 	}
 }
 
+func TestValidCloudinaryAssetFolderRejectsTraversal(t *testing.T) {
+	for _, good := range []string{"bounty-artwork", "a", "folder1/sub_folder-2", "a/b/c"} {
+		if !ValidCloudinaryAssetFolder(good) {
+			t.Errorf("rejected valid asset folder %q", good)
+		}
+	}
+	for _, bad := range []string{
+		"", "/bounty-artwork", "bounty-artwork/", "a//b", ".", "..", "../escape",
+		"a/../escape", "a/./b", "a\\b", "a b", "Upper", "-lead", "_lead", ".hidden",
+		"a%2fb", "a?b", strings.Repeat("a", 129),
+	} {
+		if ValidCloudinaryAssetFolder(bad) {
+			t.Errorf("accepted invalid asset folder %q", bad)
+		}
+	}
+}
+
+func TestCloudinarySignatureBindsAssetFolder(t *testing.T) {
+	draft := "10000000-0000-4000-8000-000000000001"
+	content := strings.Repeat("a", 64)
+	base := map[string]string{
+		"overwrite": "false", "public_id": artworkPublicID(draft, content), "timestamp": "1234567890",
+	}
+	withFolder := map[string]string{
+		"asset_folder": "bounty-artwork", "overwrite": "false",
+		"public_id": artworkPublicID(draft, content), "timestamp": "1234567890",
+	}
+	expectedRaw := "asset_folder=bounty-artwork&overwrite=false&public_id=bounty-artwork/v1/" + draft + "/" + content + "&timestamp=1234567890test-secret"
+	sum := sha1.Sum([]byte(expectedRaw))
+	want := hex.EncodeToString(sum[:])
+	if got := cloudinarySignature(withFolder, "test-secret"); got != want {
+		t.Fatalf("asset_folder signature\n got %s\nwant %s", got, want)
+	}
+	if cloudinarySignature(withFolder, "test-secret") == cloudinarySignature(base, "test-secret") {
+		t.Fatal("asset_folder must change the signed digest")
+	}
+	other := map[string]string{
+		"asset_folder": "other-folder", "overwrite": "false",
+		"public_id": artworkPublicID(draft, content), "timestamp": "1234567890",
+	}
+	if cloudinarySignature(other, "test-secret") == want {
+		t.Fatal("a different asset_folder must not reuse the digest")
+	}
+}
+
+func TestUploadToCloudinarySendsSignedAssetFolderAndRejectsInvalid(t *testing.T) {
+	pngBytes := testPNG(t, 64, 32)
+	img := artworkImage{Width: 64, Height: 32}
+	draft := "10000000-0000-4000-8000-000000000001"
+	publicID := artworkPublicID(draft, hash(pngBytes))
+	var calls atomic.Int32
+	var gotFolder, gotSignature string
+	cloud := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		calls.Add(1)
+		if err := r.ParseMultipartForm(1 << 20); err != nil {
+			t.Errorf("multipart: %v", err)
+			http.Error(w, "multipart", 400)
+			return
+		}
+		gotFolder = r.FormValue("asset_folder")
+		params := map[string]string{
+			"asset_folder": gotFolder, "overwrite": r.FormValue("overwrite"),
+			"public_id": r.FormValue("public_id"), "timestamp": r.FormValue("timestamp"),
+		}
+		gotSignature = r.FormValue("signature")
+		if gotFolder != "bounty-artwork" || gotSignature != cloudinarySignature(params, "test-secret-value") ||
+			r.FormValue("api_key") != "123456789012345" || params["public_id"] != publicID {
+			t.Errorf("signed asset_folder params rejected: folder=%q", gotFolder)
+			http.Error(w, "bad signature", 400)
+			return
+		}
+		file, _, err := r.FormFile("file")
+		if err != nil {
+			t.Errorf("file field: %v", err)
+			http.Error(w, "file", 400)
+			return
+		}
+		defer file.Close()
+		data, _ := io.ReadAll(file)
+		w.Header().Set("Content-Type", "application/json")
+		json.NewEncoder(w).Encode(map[string]any{
+			"secure_url": fmt.Sprintf("https://res.cloudinary.com/testcloud/image/upload/v42/%s.png", publicID),
+			"public_id":  publicID, "version": 42,
+			"width": img.Width, "height": img.Height, "bytes": len(data),
+			"format": "png", "resource_type": "image",
+		})
+	}))
+	defer cloud.Close()
+	newServer := func(folder string) *Server {
+		return &Server{
+			cfg: Config{
+				CloudinaryCloudName: "testcloud", CloudinaryAPIKey: "123456789012345",
+				CloudinaryAPISecret: "test-secret-value", CloudinaryUploadURL: cloud.URL,
+				CloudinaryAssetFolder: folder,
+			},
+			cloudinary: &http.Client{Timeout: artworkCloudinaryTimeout},
+		}
+	}
+	out, err := newServer("bounty-artwork").uploadToCloudinary(t.Context(), publicID, pngBytes, img)
+	if err != nil {
+		t.Fatalf("signed asset_folder upload: %v", err)
+	}
+	if calls.Load() != 1 || gotFolder != "bounty-artwork" || gotSignature == "" {
+		t.Fatalf("calls=%d folder=%q signature-set=%v", calls.Load(), gotFolder, gotSignature != "")
+	}
+	if out.PublicID != publicID || out.SecureURL != "https://res.cloudinary.com/testcloud/image/upload/v42/"+publicID+".png" {
+		t.Fatalf("asset_folder must not change public_id or URL: %+v", out)
+	}
+	for _, bad := range []string{"../escape", "a/../escape", "/lead", "trail/", "a//b", "a\\b", "Upper"} {
+		before := calls.Load()
+		if _, err := newServer(bad).uploadToCloudinary(t.Context(), publicID, pngBytes, img); err == nil {
+			t.Fatalf("invalid asset folder %q accepted", bad)
+		}
+		if calls.Load() != before {
+			t.Fatalf("invalid asset folder %q reached Cloudinary", bad)
+		}
+	}
+	engine := New(nil, Config{
+		CloudinaryCloudName: "testcloud", CloudinaryAPIKey: "123456789012345",
+		CloudinaryAPISecret: "test-secret-value", CloudinaryAssetFolder: "bounty-artwork",
+	}, nil)
+	rec := httptest.NewRecorder()
+	engine.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/v1/challenge-types", nil))
+	if strings.Contains(rec.Body.String(), "asset_folder") || strings.Contains(rec.Body.String(), "bounty-artwork") {
+		t.Fatalf("capability payload exposed the server-side asset folder: %s", rec.Body.String())
+	}
+}
+
 func TestParseCloudinaryArtworkURLAcceptsOnlyVersionedHTTPSPNG(t *testing.T) {
 	draft := "10000000-0000-4000-8000-000000000001"
 	content := strings.Repeat("a", 64)
@@ -163,6 +291,9 @@ func fakeCloudinary(t *testing.T, calls *atomic.Int32) *httptest.Server {
 		}
 		params := map[string]string{
 			"overwrite": r.FormValue("overwrite"), "public_id": r.FormValue("public_id"), "timestamp": r.FormValue("timestamp"),
+		}
+		if v := r.FormValue("asset_folder"); v != "" {
+			params["asset_folder"] = v
 		}
 		if params["overwrite"] != "false" || r.FormValue("api_key") != "123456789012345" ||
 			r.FormValue("signature") != cloudinarySignature(params, "test-secret-value") {

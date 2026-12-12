@@ -42,6 +42,7 @@ func main() {
 		CloudinaryCloudName: os.Getenv("CLOUDINARY_CLOUD_NAME"),
 		CloudinaryAPIKey:    os.Getenv("CLOUDINARY_API_KEY"),
 		CloudinaryAPISecret: os.Getenv("CLOUDINARY_API_SECRET"),
+		CloudinaryAssetFolder: os.Getenv("CLOUDINARY_ASSET_FOLDER"),
 	}
 	cloudinaryNames := []string{cfg.CloudinaryCloudName, cfg.CloudinaryAPIKey, cfg.CloudinaryAPISecret}
 	cloudinarySet := 0
@@ -55,6 +56,9 @@ func main() {
 	}
 	if cloudinarySet == len(cloudinaryNames) && !regexp.MustCompile(`^[a-z0-9][a-z0-9_-]*$`).MatchString(cfg.CloudinaryCloudName) {
 		log.Fatal("CLOUDINARY_CLOUD_NAME must be a lowercase Cloudinary cloud name")
+	}
+	if cfg.CloudinaryAssetFolder != "" && !api.ValidCloudinaryAssetFolder(cfg.CloudinaryAssetFolder) {
+		log.Fatal("CLOUDINARY_ASSET_FOLDER must be a conservative relative folder path without traversal")
 	}
 	if chain := os.Getenv("ARENA_DEMO_CHAIN"); chain != "" {
 		if chain != "onyx-1" || cfg.RuntimeDigest == "" {

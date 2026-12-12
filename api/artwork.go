@@ -118,6 +118,23 @@ func artworkPublicID(draftID, contentHash string) string {
 	return artworkPublicIDNamespace + "/" + draftID + "/" + contentHash
 }
 
+// ValidCloudinaryAssetFolder accepts only a conservative relative folder
+// path: lowercase segments joined by single slashes, with no leading or
+// trailing slash, empty segment, dot segment, traversal, backslash, space,
+// or percent encoding. The operator configures it server-side; clients
+// never supply it.
+func ValidCloudinaryAssetFolder(s string) bool {
+	if len(s) == 0 || len(s) > 128 {
+		return false
+	}
+	for _, segment := range strings.Split(s, "/") {
+		if segment == "" || segment == "." || segment == ".." || !cloudinaryCloudPattern.MatchString(segment) {
+			return false
+		}
+	}
+	return true
+}
+
 // cloudinarySignature implements Cloudinary's signed-upload digest: sorted
 // key=value pairs joined with &, with the API secret appended, SHA-1 hex.
 func cloudinarySignature(params map[string]string, secret string) string {
@@ -198,6 +215,12 @@ func (s *Server) uploadToCloudinary(ctx context.Context, publicID string, pngByt
 		"public_id": publicID,
 		"timestamp": timestamp,
 	}
+	if s.cfg.CloudinaryAssetFolder != "" {
+		if !ValidCloudinaryAssetFolder(s.cfg.CloudinaryAssetFolder) {
+			return out, errors.New("cloudinary upload failed")
+		}
+		params["asset_folder"] = s.cfg.CloudinaryAssetFolder
+	}
 	signature := cloudinarySignature(params, s.cfg.CloudinaryAPISecret)
 
 	var body bytes.Buffer
@@ -205,7 +228,11 @@ func (s *Server) uploadToCloudinary(ctx context.Context, publicID string, pngByt
 	if err := writer.WriteField("api_key", s.cfg.CloudinaryAPIKey); err != nil {
 		return out, err
 	}
-	for _, key := range []string{"overwrite", "public_id", "signature", "timestamp"} {
+	fieldNames := []string{"overwrite", "public_id", "signature", "timestamp"}
+	if _, ok := params["asset_folder"]; ok {
+		fieldNames = append([]string{"asset_folder"}, fieldNames...)
+	}
+	for _, key := range fieldNames {
 		value := params[key]
 		if key == "signature" {
 			value = signature
