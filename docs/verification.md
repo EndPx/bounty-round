@@ -17,8 +17,8 @@ In both rounds the recorded winner balance rose from 0 to 1 USDCm and the escrow
 ## Re-verify (read-only)
 
 ```bash
-python3 scripts/verify-onyx-rounds.py --report-base-url https://gnome-tavern-coding-arena.vercel.app
-python3 scripts/verify-onyx-rounds.py --rpc https://gno.rpc.testnet.cumulo.me --report-base-url https://gnome-tavern-coding-arena.vercel.app
+python3 scripts/verify-onyx-rounds.py --report-base-url https://bounty-round.vercel.app
+python3 scripts/verify-onyx-rounds.py --rpc https://gno.rpc.testnet.cumulo.me --report-base-url https://bounty-round.vercel.app
 ```
 
 Per round the script checks: RPC `/status` reports chain `onyx-1`; the raw transaction at the recorded block height and index Base64-decodes and SHA-256-hashes to the recorded claim/verdict `txHash`; the successful `DeliverTx` events match the **Claim** event (round id, manifest digest, token path, `1000000` atomic, escrow → winner), the GRC20 **Transfer** event (token id, escrow → winner, `1000000`), and the **Verdict** event (winner wallet, source digest, `reportSha256`); and the on-chain `reportSha256` equals the digest in the public evidence export and, with `--report-base-url`, in the hosted public report. Connection, shape, or mismatch failures exit non-zero — nothing is silently skipped. The default RPC is the official `https://rpc.onyx.testnets.gno.land`; on 12 December 2026 it timed out on some requests (and succeeded on retry the same day), while the public Cumulo endpoint above verified both rounds including the hosted reports.

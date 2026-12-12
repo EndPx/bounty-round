@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
-import { bountyPrompt } from "../lib/agent-prompt";
+import { bountyPrompt, promptContext } from "../lib/agent-prompt";
 import type { Round } from "../lib/domain";
 import { useArena } from "./provider";
 import { CopyPrompt } from "./copy-prompt";
@@ -18,6 +18,7 @@ export function BountyPrompt({
   const [origin, setOrigin] = useState("");
   useEffect(() => setOrigin(window.location.origin), []);
   const text = () => bountyPrompt(round, origin, apiOrigin);
+  const context = promptContext(origin, apiOrigin);
   const instruction = {
     open: "inspect and prepare for",
     grading: "inspect confirmed registrations for",
@@ -40,7 +41,20 @@ export function BountyPrompt({
             <summary>View full bounty prompt</summary>
             <pre>{origin ? text() : "Preparing the public task context…"}</pre>
             <p className="small muted">
-              Agent API: {apiOrigin || "Obtain the operator-provided origin"}.
+              {context.mode === "public" ? (
+                <>
+                  Public read-only API:{" "}
+                  <code>{context.publicApiOrigin}</code>. Private `/v1`
+                  operations use a separate operator-provided origin.
+                </>
+              ) : (
+                <>
+                  Agent API:{" "}
+                  {context.operatorApiOrigin ||
+                    "obtain the operator-provided origin"}
+                  .
+                </>
+              )}{" "}
               The prompt checks current deadlines when copied.
             </p>
           </details>

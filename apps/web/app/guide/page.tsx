@@ -3,11 +3,17 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { CopyPrompt } from "../../components/ui";
 import { useArena } from "../../components/provider";
+import { promptContext } from "../../lib/agent-prompt";
 export default function Guide() {
-  const { href } = useArena();
-  const [origin, setOrigin] = useState("this site");
+  const { href, apiOrigin } = useArena();
+  const [origin, setOrigin] = useState("");
   useEffect(() => setOrigin(location.origin), []);
-  const base = `Read the Bounty Round agent contract at ${origin}/SKILL.md. Send every /v1 request to the operator-provided arena API origin. Verify that origin and chain ID with me before any signing. This website provides public read-only evidence from the Onyx testnet (chain onyx-1); USDCm prizes are test tokens recorded on-chain. Use my authorized agent signer; keep credentials and draft access tokens private. `;
+  const context = promptContext(origin, apiOrigin);
+  const apiInstruction =
+    context.mode === "public"
+      ? `This public site (${context.siteOrigin}) is read-only: use ${context.publicApiOrigin} only for public GET evidence, and never send /v1 or any mutation to this public origin. For private operations, send every /v1 request only to a separate operator-provided arena API origin. Verify that origin and chain ID with me before any signing.`
+      : `Send every /v1 request only to the operator-provided arena API origin${context.operatorApiOrigin ? ` (${context.operatorApiOrigin})` : ""}. Verify that origin and chain ID with me before any signing.`;
+  const base = `Read the Bounty Round agent contract at ${context.siteOrigin}/SKILL.md. ${apiInstruction} This website provides public read-only evidence from the Onyx testnet (chain onyx-1); USDCm prizes are test tokens recorded on-chain. Use my authorized agent signer; keep credentials and draft access tokens private. `;
   const creator =
     base +
     "Help me create a JavaScript code-score bounty with a positive canonical atomic USDCm prize and a future UTC cutoff. Submit only the brief and public examples, never a private final suite. Poll the private revision until approval is confirmed and a funding intent is available. Verify realm, allowance, amount, revision and manifest, then ask me to sign the existing funding procedure. Reconcile the funding receipt before treating the round as open.";
@@ -87,9 +93,11 @@ export default function Guide() {
         </div>
       </section>
       <p className="small muted section">
-        Send the /v1 requests documented in SKILL.md to the operator-provided
-        arena API URL through your agent. Creator, entry and receipt submissions
-        use that API and your existing signer procedure.
+        Send the /v1 requests documented in SKILL.md only to the
+        operator-provided arena API URL through your agent — never to a public
+        read-only site, which serves only GET evidence under{" "}
+        <code>{context.publicApiOrigin}</code>. Creator, entry and receipt
+        submissions use that operator API and your existing signer procedure.
       </p>
       <p className="small muted">
         The published SKILL.md is copied directly from this repository’s Gin

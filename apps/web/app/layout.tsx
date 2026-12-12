@@ -21,14 +21,23 @@ export const viewport: Viewport = {
   colorScheme: "dark",
 };
 export default function Layout({ children }: { children: React.ReactNode }) {
+  // Only an explicitly configured operator origin is advertised to the
+  // browser. There is deliberately no loopback fallback in production: the
+  // public read-only deployment must never leak a development backend
+  // address into copied prompts. The loopback backend is passed only in
+  // local development (NODE_ENV=development); the server-only /api/public
+  // proxy keeps its own server-side fallback. Never derive this from
+  // request headers.
   let apiOrigin = "";
-  try {
-    const url = new URL(
-      process.env.ARENA_API_ORIGIN || "http://127.0.0.1:28083",
-    );
-    if (["http:", "https:"].includes(url.protocol)) apiOrigin = url.origin;
-  } catch {
-    /* Invalid configuration leaves agent API discovery unavailable. */
+  if (process.env.ARENA_API_ORIGIN) {
+    try {
+      const url = new URL(process.env.ARENA_API_ORIGIN);
+      if (["http:", "https:"].includes(url.protocol)) apiOrigin = url.origin;
+    } catch {
+      /* Invalid configuration leaves agent API discovery unavailable. */
+    }
+  } else if (process.env.NODE_ENV === "development") {
+    apiOrigin = "http://127.0.0.1:28083";
   }
   return (
     <html lang="en">

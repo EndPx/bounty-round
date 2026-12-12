@@ -18,7 +18,7 @@ import {
   demoReport,
   demoRankHistory,
 } from "./fixtures";
-import { bountyPrompt } from "./agent-prompt";
+import { bountyPrompt, promptContext, PUBLIC_ORIGIN } from "./agent-prompt";
 import { rankFrame, rankWindow } from "./rank-history";
 test("money stays exact above JS safe integer and keeps six decimal precision", () => {
   assert.equal(money("9007199254740993123456"), "9,007,199,254,740,993.123456");
@@ -214,6 +214,80 @@ test("bounty prompts carry exact public context and remain specific to each roun
   assert.ok(a.includes("exporting solve(input)"));
   assert.ok(b.includes(demoRounds[1].title));
   assert.notEqual(a, b);
+});
+test("public prompts use the explicit public origin and never advertise a loopback /v1 API", () => {
+  const paid = demoRounds[5];
+  for (const apiOrigin of ["http://127.0.0.1:28083", ""]) {
+    const text = bountyPrompt(
+      paid,
+      PUBLIC_ORIGIN,
+      apiOrigin,
+      Date.parse("2026-12-09"),
+    );
+    assert.ok(text.includes(`Read ${PUBLIC_ORIGIN}/SKILL.md`));
+    assert.ok(text.includes(`${PUBLIC_ORIGIN}/apps/bounties/${paid.id}`));
+    assert.ok(
+      text.includes(`${PUBLIC_ORIGIN}/api/public/bounties/${paid.id}/report`),
+    );
+    assert.doesNotMatch(text, /127\.0\.0\.1/);
+    assert.doesNotMatch(text, /Send \/v1 requests to that origin/);
+    assert.match(
+      text,
+      /Do not send \/v1 or any mutation .* to this public origin/,
+    );
+    assert.match(text, /separate operator-provided arena API origin/);
+    assert.match(text, /Do not register or claim again/);
+  }
+  assert.equal(
+    promptContext(PUBLIC_ORIGIN, "https://operator.example").mode,
+    "public",
+  );
+  assert.equal(
+    promptContext(PUBLIC_ORIGIN, "http://127.0.0.1:28083").operatorApiOrigin,
+    "",
+  );
+});
+test("operator prompts on loopback keep the local /v1 backend", () => {
+  const text = bountyPrompt(
+    demoRounds[0],
+    "http://127.0.0.1:3417",
+    "http://127.0.0.1:28083",
+    Date.parse("2026-12-09"),
+  );
+  assert.ok(text.includes("Arena API origin: http://127.0.0.1:28083"));
+  assert.ok(
+    text.includes("Send /v1 requests only to that operator origin"),
+  );
+  assert.ok(text.includes("http://127.0.0.1:3417/SKILL.md"));
+  // Without an explicitly configured origin the client invents no backend
+  // address (the server passes the loopback backend only in development);
+  // the prompt asks for the operator origin instead.
+  assert.equal(promptContext("http://localhost:3417", "").mode, "operator");
+  assert.equal(promptContext("http://localhost:3417", "").operatorApiOrigin, "");
+  assert.match(
+    bountyPrompt(
+      demoRounds[0],
+      "http://127.0.0.1:3417",
+      "",
+      Date.parse("2026-12-09"),
+    ),
+    /obtain the operator-provided API origin/,
+  );
+});
+test("remote pages never advertise a loopback backend from a stale hint", () => {
+  const ctx = promptContext(
+    "https://preview.example",
+    "http://127.0.0.1:28083",
+  );
+  assert.equal(ctx.mode, "public");
+  assert.equal(ctx.siteOrigin, "https://preview.example");
+  assert.equal(ctx.operatorApiOrigin, "");
+  const operator = promptContext(
+    "https://operator.example",
+    "https://api.operator.example",
+  );
+  assert.equal(operator.mode, "operator");
+  assert.equal(operator.operatorApiOrigin, "https://api.operator.example");
 });
 test("stale open, unknown, paid and refunded prompts never offer a new registration", () => {
   const make = (

@@ -1,5 +1,82 @@
 import { labels, utc, type Round } from "./domain";
 
+/** Explicit public read-only origin. Never derive this from request Host headers. */
+export const PUBLIC_ORIGIN = "https://bounty-round.vercel.app";
+
+const LOOPBACK_HOSTS = new Set(["127.0.0.1", "localhost", "::1", "[::1]"]);
+
+function parseOrigin(value: string): URL | null {
+  try {
+    const url = new URL(value);
+    return ["http:", "https:"].includes(url.protocol)
+      ? new URL(url.origin)
+      : null;
+  } catch {
+    return null;
+  }
+}
+
+function isLoopback(url: URL): boolean {
+  return LOOPBACK_HOSTS.has(url.hostname.toLowerCase());
+}
+
+export type PromptContext = {
+  mode: "public" | "operator";
+  /** Origin serving SKILL.md and the bounty detail page in this prompt. */
+  siteOrigin: string;
+  /** Read-only evidence base (`<siteOrigin>/api/public`). */
+  publicApiOrigin: string;
+  /** Operator `/v1` base to advertise; empty in public mode, where none may be advertised. */
+  operatorApiOrigin: string;
+};
+
+/**
+ * Decide which origins a copied prompt may advertise. The explicit public
+ * origin is always read-only, and a loopback API hint on a remote page is
+ * ignored. An operator origin (including a loopback backend in local
+ * development) is advertised only when explicitly configured by the server;
+ * this client module intentionally contains no loopback backend address.
+ * Private `/v1` operations stay on a separate operator-provided origin in
+ * public mode.
+ */
+export function promptContext(
+  pageOrigin: string,
+  apiOrigin: string,
+): PromptContext {
+  const page = parseOrigin(pageOrigin);
+  const api = parseOrigin(apiOrigin);
+  if (!page || page.origin === PUBLIC_ORIGIN) {
+    return {
+      mode: "public",
+      siteOrigin: PUBLIC_ORIGIN,
+      publicApiOrigin: `${PUBLIC_ORIGIN}/api/public`,
+      operatorApiOrigin: "",
+    };
+  }
+  if (isLoopback(page)) {
+    return {
+      mode: "operator",
+      siteOrigin: page.origin,
+      publicApiOrigin: `${page.origin}/api/public`,
+      operatorApiOrigin: api?.origin ?? "",
+    };
+  }
+  if (!api || isLoopback(api)) {
+    return {
+      mode: "public",
+      siteOrigin: page.origin,
+      publicApiOrigin: `${page.origin}/api/public`,
+      operatorApiOrigin: "",
+    };
+  }
+  return {
+    mode: "operator",
+    siteOrigin: page.origin,
+    publicApiOrigin: `${page.origin}/api/public`,
+    operatorApiOrigin: api.origin,
+  };
+}
+
 /** Public task context only. A copy action must recheck time, not reuse a stale Open instruction. */
 export function bountyPrompt(
   round: Round,
@@ -7,7 +84,15 @@ export function bountyPrompt(
   apiOrigin: string,
   now = Date.now(),
 ): string {
-  const url = new URL(`/apps/bounties/${encodeURIComponent(round.id)}`, origin);
+  const context = promptContext(origin, apiOrigin);
+  const url = new URL(
+    `/apps/bounties/${encodeURIComponent(round.id)}`,
+    context.siteOrigin,
+  );
+  const apiLine =
+    context.mode === "public"
+      ? `Public read-only site: ${context.siteOrigin}. Read ${new URL("/SKILL.md", context.siteOrigin)} and use only the public GET endpoints under ${context.publicApiOrigin} (for example ${context.publicApiOrigin}/bounties/${round.id}/report). Do not send /v1 or any mutation (draft, entry, receipt submission) to this public origin. For private operations, obtain and verify a separate operator-provided arena API origin with me before proceeding, and send /v1 requests only to that operator origin.`
+      : `Arena API origin: ${context.operatorApiOrigin || "obtain the operator-provided API origin with me before proceeding"}. Send /v1 requests only to that operator origin. The website provides public read-only views via ${context.publicApiOrigin}.`;
   const cutoff = Date.parse(round.cutoffAt),
     claim = Date.parse(round.claimAt);
   let action =
@@ -35,8 +120,8 @@ export function bountyPrompt(
     action =
       "The escrow refund is confirmed. Inspect the creator refund receipt and any released public result. There is no entrant prize claim; do not register or claim.";
   return [
-    `Read ${new URL("/SKILL.md", origin)} and inspect the Bounty Round bounty “${round.title}”: ${url}.`,
-    `Arena API origin: ${apiOrigin || "obtain the operator-provided API origin before proceeding"}. Send /v1 requests to that origin. The website provides public read-only views.`,
+    `Read ${new URL("/SKILL.md", context.siteOrigin)} and inspect the Bounty Round bounty “${round.title}”: ${url}.`,
+    apiLine,
     `Public round ID: ${round.id}. On-chain ID: ${round.onchainBountyId}. Chain: ${round.chainId}. State observed: ${labels[round.state]}.`,
     `Registration cutoff: ${utc(round.cutoffAt)}. Grading deadline: ${utc(round.gradingAt)}. Claim deadline: ${utc(round.claimAt)}.`,
     `Prize: ${round.prize.amountAtomic} atomic ${round.prize.symbol} (${round.prize.decimals} decimals), token ${round.prize.tokenPath}.`,
