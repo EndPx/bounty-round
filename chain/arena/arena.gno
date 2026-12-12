@@ -95,6 +95,10 @@ func RegisterEntry(cur realm, id, artifact, source string, version int) {
 	chain.Emit("Registration", "id", id, "wallet", string(wallet), "artifactId", artifact, "sourceSha256", source, "revision", strconv.Itoa(version), "sequence", strconv.Itoa(r.sequence))
 }
 
+// The verdict signer is trusted off-chain grading: the chain binds the
+// winner to a registered entry (version + source digest) and stores only
+// the report digest. Scores are computed by the off-chain checker, never
+// recomputed on-chain.
 func PublishVerdict(cur realm, id string, winner address, version int, source, report string) {
 	require(evaluator != "" && signer(cur) == evaluator, "evaluator signer required")
 	r := rounds[id]
@@ -128,11 +132,17 @@ func Refund(cur realm, id string) {
 
 func settle(cur realm, id string, r *round, recipient address, state, event string) {
 	require(r.balance == r.approval.amount, "round balance mismatch")
+	amount := r.balance
+	// Explicit settlement before the cross-realm token call: the round reaches
+	// its terminal state with zero escrow accounting first. A panic in
+	// Transfer or in the balance check below aborts the transaction, and Gno
+	// rollback discards every write from this call, token movement included,
+	// so the round stays claimable/refundable instead of half-settled.
+	r.balance, r.state = 0, state
 	escrow := cur.Address()
 	before := mockusdc.BalanceOf(recipient)
-	mockusdc.Transfer(cross(cur), recipient, r.balance)
-	require(mockusdc.BalanceOf(recipient)-before == r.balance, "recipient balance mismatch")
-	r.balance, r.state = 0, state
+	mockusdc.Transfer(cross(cur), recipient, amount)
+	require(mockusdc.BalanceOf(recipient)-before == amount, "recipient balance mismatch")
 	transferEvent(event, id, r.approval, escrow, recipient)
 }
 
