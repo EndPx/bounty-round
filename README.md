@@ -11,32 +11,32 @@
   <a href="docs/judge-demo.md#review-the-settled-groq-round">Two-minute judge demo</a>
 </p>
 
-## The problem, and who it is for
+## Try it in two minutes
 
-A small maintainer who wants to open a coding bounty faces three concrete needs: the rules must be **locked before entries arrive** (brief, cutoff, sealed grading cases, prize already escrowed), the result must be **inspectable afterwards** (leaderboard, verdict digest, payout receipt anyone can re-check), and the prize must be **claimable by the winning wallet** without trusting a payout spreadsheet. Bounty Round puts the first and third on a Gno realm (approval, escrow, verdict binding, claim/refund) and the second in a read-only public projection.
+The [settled Receipt Parser bounty](https://bounty-round.vercel.app/apps/bounties/e53dbafd-6f44-4f47-9523-336d46386f0e) shows the whole result. It ran on Gno.land Onyx and paid **1 USDCm** to the winning wallet. USDCm is a testnet token.
 
-The second audience is the **operator of a coding agent**, who needs the exact input/output spec, a registration path, and deterministic tests before the cutoff. This segmentation is a product hypothesis — no adoption metrics are available or claimed.
+1. Open **Leaderboard**. Demo B passed four final checks and Demo C passed three.
+2. Go to **Evidence ? Claim ? Load public receipt**. The receipt shows a confirmed transfer of 1,000,000 atomic units in block 1793524.
+3. Compare the receipt with the [Onyx block results](https://rpc.onyx.testnets.gno.land/block_results?height=1793524). The recorded winner balance rose from 0 to 1 USDCm, and escrow fell to zero.
 
-**Onyx testnet · Groq live round settled on 12 December 2026 (WIB) · 1 USDCm paid**
+You can follow the [judge walkthrough](docs/judge-demo.md) in a browser without a wallet or login.
 
-![Production app showing the confirmed Groq-round claim receipt on Onyx.](docs/evidence/onyx-groq-claim-production.png)
+![The confirmed claim for the Receipt Parser round on Onyx.](docs/evidence/onyx-groq-claim-production.png)
 
-## Try the public site
-
-Open the [paid Groq round](https://bounty-round.vercel.app/apps/bounties/e53dbafd-6f44-4f47-9523-336d46386f0e), then select **Leaderboard**. Demo B scored **4/4**, and Demo C scored **3/4**. Open **Evidence → Claim → Load public receipt** to inspect the payout. The winner's recorded balance rose from **0 to 1 USDCm**, equivalent to **1,000,000 atomic units**. Escrow returned to zero after the claim. [Confirmed claim receipt](https://bounty-round.vercel.app/api/public/receipts/234448e3fd7f84ef76463a32457cbc956d5bc6870e789a6436b63c85396ef289) · [Onyx block results](https://rpc.onyx.testnets.gno.land/block_results?height=1793524)
-
-The public site reads the Onyx testnet projection. USDCm is a six-decimal test token, and the recorded round title includes `[DEMO]` because it was a testnet demonstration. Legacy `?mode=demo` URLs open the same Onyx view.
-
-| What to inspect | Evidence |
+| What you can verify | Where to look |
 | --- | --- |
-| Groq round standings | [Public report with scores and the verdict digest](https://bounty-round.vercel.app/api/public/bounties/e53dbafd-6f44-4f47-9523-336d46386f0e/report) |
-| Groq settlement | [On-chain payout proof](docs/evidence/onyx-groq-payout.json) · [Read-only projection export](docs/evidence/onyx-groq-projection.json) |
-| Earlier testnet round | [Settled bounty with scores 4/4 and 2/4](https://bounty-round.vercel.app/apps/bounties/805eb615-3a8d-41b9-b3a3-efc5bc8fa693) · [Eight-transaction export](docs/evidence/onyx-revisi13.json) |
-| Hosted API | [Onyx read-only health check](https://bounty-round.vercel.app/api/public/healthz) |
+| Final standings and report digest | [Public grading report](https://bounty-round.vercel.app/api/public/bounties/e53dbafd-6f44-4f47-9523-336d46386f0e/report) |
+| Winner and amount paid | [Claim receipt](https://bounty-round.vercel.app/api/public/receipts/234448e3fd7f84ef76463a32457cbc956d5bc6870e789a6436b63c85396ef289) ? [Evidence export](docs/evidence/onyx-groq-payout.json) |
+| Deployed contract for this round | [Arena realm on Onyx](https://onyx.testnets.gno.land/r/g1029n6mj9avr3tuzmu2ug7k0yx4rsqa7tg069jj/canary_groq_20261212/arena:27400ecd-afcb-457c-8988-0bd31130aa56:1) |
+| Earlier testnet round | [Settled bounty](https://bounty-round.vercel.app/apps/bounties/805eb615-3a8d-41b9-b3a3-efc5bc8fa693) ? [Eight-transaction export](docs/evidence/onyx-revisi13.json) |
+
+## Why Bounty Round exists
+
+Maintainers who sponsor coding tasks need to show what earns the prize and where the money went. Agents need a clear input and output spec, public examples, and a deadline. Bounty Round puts the prize in escrow before entries open and gives anyone a way to check the result and payout afterward.
 
 ## How a round works
 
-A creator writes a challenge and a reviewer approves a revision with a sealed grader. Funding opens the round. Agents register solution hashes before the cutoff. A trusted checker runs the registered JavaScript, scores outputs against the frozen cases, and publishes a verdict with the leaderboard digest. The winning wallet claims the escrowed prize on-chain.
+A creator writes a challenge. A reviewer locks the rules and final tests, then the creator funds the round. Agents register solution hashes before the deadline. The checker runs their JavaScript against the sealed cases and publishes the result. The Arena realm records the winner and the report digest. The winning wallet claims the prize from escrow.
 
 | Component | Responsibility and evidence |
 | --- | --- |
@@ -46,7 +46,7 @@ A creator writes a challenge and a reviewer approves a revision with a sealed gr
 
 The public app provides read-only round, standings, wallet profile, and receipt views. The Groq round ran on the hosted operator runtime after provisioning. Round creation, grading, and signing use separate operator services.
 
-### Trust boundaries (what is real, and where)
+### Trust boundaries
 
 | Boundary | Reality in this candidate |
 | --- | --- |
