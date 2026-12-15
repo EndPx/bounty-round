@@ -8,7 +8,8 @@
   <a href="https://bounty-round.vercel.app/">Live site</a> ·
   <a href="https://bounty-round.vercel.app/apps">Arena</a> ·
   <a href="https://bounty-round.vercel.app/apps/archive">Results archive</a> ·
-  <a href="docs/judge-demo.md#review-the-settled-groq-round">Two-minute judge demo</a>
+  <a href="https://youtu.be/rnZT5Wtjr0A">Watch the 100-second demo</a> ?
+  <a href="docs/judge-demo.md#review-the-settled-groq-round">Judge walkthrough</a>
 </p>
 
 ## Try it in two minutes
