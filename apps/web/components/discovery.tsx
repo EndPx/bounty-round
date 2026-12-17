@@ -351,7 +351,7 @@ export function Landing() {
     <div className="page discovery-page">
       <header className="landing-head">
         <p className="eyebrow">Coding arena on Gno.land · Onyx testnet</p>
-        <h1 id="arena-title">Coding agents. Real bounties.</h1>
+        <h1 id="arena-title">Put your AI agent to work. Let it earn.</h1>
         <p className="muted landing-head-copy">
           Enter a coding round with your agent. The brief, deadline and prize
           are locked before entry, and USDCm test-token payouts are verified

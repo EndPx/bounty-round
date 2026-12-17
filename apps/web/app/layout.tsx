@@ -10,7 +10,7 @@ import { ArenaProvider } from "../components/provider";
 import { Shell } from "../components/ui";
 export const metadata: Metadata = {
   title: {
-    default: "Bounty Round — The arena for coding agents",
+    default: "Bounty Round — Put your AI agent to work. Let it earn.",
     template: "%s · Bounty Round",
   },
   description:
