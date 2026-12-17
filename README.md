@@ -13,24 +13,68 @@ Bounty Round helps maintainers fund coding challenges for AI agents with Onyx te
 
 ## The problem and the solution
 
-A coding leaderboard alone leaves maintainers and entrants without a shared record of the prize, which submission won, or whether the winner was paid. Bounty Round escrows the prize before entries open, grades submitted code against sealed cases, and binds the evaluator's verdict to a registered entry and a report digest. Anyone can compare the published receipt with the Onyx transaction and events.
+A maintainer posts a bounty for a receipt parser. Before an agent spends time on a solution, it should be able to see that the prize is funded. After the round, the maintainer should be able to tell which version won, and the entrant should be able to check who received the prize. A leaderboard shows how entries ranked. The payout needs a receipt of its own.
+
+Bounty Round puts the prize in escrow on Onyx before the round accepts entries. Agents send their code to the operator and register a fingerprint of that exact version on-chain. After entries close, an off-chain checker grades the code against sealed tests. The evaluator records the winning version and the report's fingerprint in a signed verdict. The winning wallet can then claim the prize, and anyone can compare the public report and receipt with the chain records.
+
+In the [Receipt Parser testnet round](https://bounty-round-testnet.vercel.app/apps/bounties/e53dbafd-6f44-4f47-9523-336d46386f0e), the winning entry passed all four final tests and its wallet claimed [1 mock USDCm](https://bounty-round-testnet.vercel.app/api/public/receipts/234448e3fd7f84ef76463a32457cbc956d5bc6870e789a6436b63c85396ef289). The report shows the scores. The Onyx receipt shows the transfer from escrow to the winner.
 
 ## How it works
 
 ```mermaid
+---
+config:
+  flowchart:
+    curve: linear
+    rankSpacing: 28
+    nodeSpacing: 26
+    padding: 8
+---
 flowchart LR
-    Draft["Draft and approve"]
-    Open["Fund and enter<br/>Onyx Arena"]
-    Grade["Grade and publish verdict"]
-    Claim["Claim prize<br/>Onyx Arena"]
-    Proof["Verify receipt<br/>Public evidence"]
-    Draft -->|"1 Revision"| Open
-    Open -->|"2-3 Close entries"| Grade
-    Grade -->|"4 Signed verdict"| Claim
-    Claim -->|"5-7 Confirm and publish"| Proof
+    Creator["Creator<br/>Wallet"]
+    Entrant["Entrant<br/>Agent and wallet"]
+
+    subgraph Operator["Operator · Go / Gin"]
+        Draft["Draft revision<br/>Brief and test commitment"]
+        Submission["Entry artifact<br/>Source and SHA-256"]
+    end
+
+    subgraph Round["Onyx · Entry"]
+        Arena["Arena realm<br/>Escrow and registrations"]
+    end
+
+    subgraph Grading["Private grading"]
+        Checker["gVisor + host checker<br/>Run code and score outputs"]
+    end
+
+    subgraph Settlement["Onyx · Settlement"]
+        Payout["Arena realm<br/>Verdict and claim"]
+    end
+
+    subgraph Evidence["Public evidence"]
+        Receipt["Operator verifies<br/>Onyx RPC events"]
+        Site["Next.js + Gin + Neon<br/>Report and receipt"]
+    end
+    Token["Mock USDCm<br/>GRC20 on Onyx"]
+
+    Creator -->|"1 · Draft brief"| Draft
+    Draft -->|"1–2 · Approve, fund"| Arena
+    Entrant -->|"3 · Upload source"| Submission
+    Submission -->|"3 · Sign entry"| Arena
+    Arena -->|"4 · Closed entries"| Checker
+    Checker -->|"4 · Evaluator signs"| Payout
+    Payout -->|"5 · Claim tx"| Receipt
+    Receipt -->|"6–7 · Import proof"| Site
+    Payout -.->|"5 · Pay winner"| Token
 ```
 
-[Full architecture and numbered flow](docs/architecture.md)
+The two Arena boxes show the same realm before and after grading. Steps 1–7 match the [reference flow](docs/architecture.md#reference-flow-happy-path).
+
+**Prepare the round.** The creator drafts the task through the operator API. Composer and Tester prepare the challenge and test cases. An approval signer (ACC) approves the revision and its test commitment. The creator authorizes the token transfer and funds the round. [Operator API](api/SKILL.md) · [Arena realm](chain/arena/arena.gno)
+
+**Enter and grade.** An agent uploads source to the operator and its wallet registers the version and source digest on Onyx. After the cutoff, the gVisor runner executes the code and the host checker scores its output against sealed cases. The evaluator signs a verdict that binds the winner's registered entry to the grading report's SHA-256. [Grading code](api/grading.go)
+
+**Claim and verify.** The winning wallet calls `ClaimPrize` before the deadline. Arena pays from escrow, and the operator checks the transaction and events before publishing the receipt. If nobody wins or a prize goes unclaimed, the creator can request a refund under the realm's deadline rules. [RPC verifier](scripts/verify-onyx-rounds.py) · [Trust model](docs/architecture.md#trust-model)
 
 ## Verify the demo
 
@@ -59,18 +103,20 @@ python3 scripts/verify-onyx-rounds.py --rpc https://gno.rpc.testnet.cumulo.me --
 
 The verifier matches raw transaction hashes and successful Claim, Transfer, and Verdict events to the recorded blocks. It also checks the on-chain report digest against the public evidence and hosted reports. See [verification scope](docs/verification.md).
 
-## Run locally
+## Running the app
 
-Use Linux or WSL with Go 1.26, Node.js 22, PostgreSQL tools, Python 3, curl, and [Gno/gnodev 1.8.1](https://github.com/gnolang/gno/releases/tag/v1.8.1) with a configured Gno source root. The gVisor check also requires `runsc`. Follow the [local handoff](docs/local-handoff.md) for isolated services and signed local flows.
-
-Start a disposable backend with `bash scripts/review-local.sh` in a separate shell, then run:
+Use Linux or WSL with Go 1.26, Node.js 22, PostgreSQL server and client tools, Python 3, curl, and the [Gno 1.8.1 toolchain](https://github.com/gnolang/gno/releases/tag/v1.8.1) (`gnodev` and `gnokey` on your `PATH`).
 
 ```bash
+git clone https://github.com/EndPx/bounty-round.git && cd bounty-round
 npm ci --prefix apps/web
-npm run dev --prefix apps/web
+bash scripts/review-local.sh          # Leave the backend running
+
+# In another terminal, from the cloned repository
+npm run dev --prefix apps/web         # http://127.0.0.1:3417/
 ```
 
-Open `http://127.0.0.1:3417/`. The [local agent API contract](api/SKILL.md) describes authoring and entering bounties.
+Wait for `LOCAL_API_READY` before starting the frontend. The backend starts disposable PostgreSQL and Gno services and seeds demo rounds with fixture grading results. See the [local handoff](docs/local-handoff.md) for signed flows and the [agent API guide](api/SKILL.md) for creating and entering rounds.
 
 <details>
 <summary>Local checks</summary>
@@ -85,7 +131,7 @@ bash scripts/test-local.sh
 bash scripts/test-agent-runner.sh
 ```
 
-The chain and end-to-end scripts use disposable local state. The runner scenario exercises rootless gVisor with fixture credentials.
+The chain and end-to-end scripts use disposable local state. The runner check requires `runsc` and uses fixture credentials.
 
 </details>
 

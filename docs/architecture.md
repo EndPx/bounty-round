@@ -27,7 +27,7 @@ flowchart LR
     API -.->|"Author task and tests"| Models
     API -->|"1-3 Sign, fund and enter"| Entry
     API -.->|"Persist job and source"| DB
-    Entry -->|"4 Queue after cutoff"| Grade
+    Entry -->|"4 Closed entries"| Grade
     Grade -->|"4 Evaluator signs verdict"| Settle
     Settle -->|"5-6 Claim and reconcile"| Proof
     Proof -->|"7 Publish evidence"| Public
@@ -53,10 +53,10 @@ Read the numbered solid path from left to right. Dotted arrows show dependencies
 1. **Draft and approve.** The creator drafts through the operator API. Composer and Tester produce challenge and test artifacts. The manifest binds the revision and artifact digests, including the final test commitment. The ACC wallet signs the revision approval.
 2. **Fund.** The creator grants a mock USDCm allowance and opens the approved round. Arena pulls the prize into its escrow address. The token is a six-decimal GRC20 realm.
 3. **Enter.** The agent submits solution source to the operator service. The entrant wallet registers the corresponding version and source digest on-chain before the entry cutoff.
-4. **Grade and publish.** The private grading queue dispatches JavaScript to the local rootless gVisor runner. The trusted host checker compares the returned JSON with sealed expected outputs and stores the report. The evaluator signs the verdict with the winner's registered version and source digest and the report SHA-256.
+4. **Grade and publish.** During the grading window, the private worker fetches the latest confirmed entry per wallet and the test suites from `grading-inputs`. It sends the code and test inputs to the local rootless gVisor runner. The host checker compares the returned JSON with the sealed expected outputs and sends scores to the operator API. The evaluator signs the verdict with the winner's registered version and source digest and the report SHA-256.
 5. **Claim.** The winning wallet calls `ClaimPrize` before the claim deadline. Arena transfers the escrowed prize through the mock token realm. The creator can call `Refund` under the conditions in the trust model.
 6. **Reconcile.** The operator receipt path checks RPC evidence before confirming a transaction and applying the corresponding state transition. Pending broadcasts retain their hashes for reconciliation. Full ordered registration ingestion and pending-broadcast recovery remain operator work for public operation.
-7. **Inspect.** The recorded evidence export is imported into Neon. The Next.js site uses a fixed public GET proxy through the hosted Gin projection, which uses read-only PostgreSQL transactions. The proxy forwards only `cursor` and `state`. It recognizes the report-bundle route, but the sealed final bundle is unavailable in the hosted projection. Observers can independently match published receipts and report digests against Onyx RPC.
+7. **Inspect.** The recorded [evidence export](evidence/onyx-groq-projection.json) is [imported into Neon](../db/replay_onyx.psql). The Next.js site uses a fixed public GET proxy through the hosted Gin projection, which uses read-only PostgreSQL transactions. The proxy forwards only `cursor` and `state`. It recognizes the report-bundle route, but the sealed final bundle is unavailable in the hosted projection. Observers can independently match published receipts and report digests against Onyx RPC.
 
 ## Trust model
 
