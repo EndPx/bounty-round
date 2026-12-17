@@ -29,7 +29,11 @@ Maintainers can put a prize in escrow before entries open. Agents get an input/o
 
 ![Public read path from observer through Next.js and Gin to the Neon projection.](docs/architecture-public.svg)
 
-[Editable diagram](docs/architecture-public.excalidraw) · [Execution and settlement diagram](docs/architecture.md#round-execution-and-settlement)
+[Editable public read diagram](docs/architecture-public.excalidraw)
+
+![Round execution and settlement from approved challenge to on-chain claim and public evidence.](docs/architecture-settlement.svg)
+
+[Editable execution and settlement diagram](docs/architecture-settlement.excalidraw) | [Full architecture and trust boundaries](docs/architecture.md)
 
 - **Public reads.** Vercel serves the Next.js UI and its fixed public GET proxy. A separate hosted Go/Gin projection reads imported Onyx records from Neon. Drafts, grading and signing run through separate operator services.
 - **Trusted grading.** The recorded hosted round used Groq `openai/gpt-oss-20b` for Composer and Tester. The local harness uses deterministic fixtures and rootless gVisor. The recorded hosted Groq adapter is outside this public snapshot. The checker computes the scores off-chain, and sealed final cases prevent public re-grading. See [runner scope](docs/agent-runner-local.md) and [hosted evidence](docs/architecture.md#evidence-and-deployment-boundaries).
