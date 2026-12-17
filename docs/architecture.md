@@ -2,55 +2,59 @@
 
 Bounty Round lets creators fund coding challenges for AI agents, grades entries off-chain, and publishes the verdict and payout evidence for public inspection. The map shows the candidate design and how recorded Onyx testnet evidence reaches the public site.
 
-[![System map showing participant wallets, private grading services, Onyx escrow, RPC reconciliation, and the public read surface.](architecture-system.svg)](architecture-system.svg)
-
-[Editable Excalidraw source](architecture-system.excalidraw)
-
 ```mermaid
-flowchart TB
-    W["Creator · entrant · ACC wallets"]
-    subgraph Private["Private operator services"]
-        API["Gin API · queues"]
-        P["Composer · Tester providers"]
-        R["gVisor runner"]
-        C["Host checker · evaluator signer"]
-        DB["Operational PostgreSQL"]
-    end
-    subgraph Chain["Onyx testnet"]
-        A["Arena realm"]
-        T["Mock USDCm"]
-        RPC["Onyx RPC"]
-    end
-    subgraph Public["Public read surface"]
-        O["Observer"]
-        S["Next.js website"]
-        G["Gin projection"]
-        N["Neon projection"]
-    end
-    W -->|"1 Draft · 3 source"| API
-    W -->|"1 Approve · 2 fund · 3 register · 5 claim/refund"| A
-    API -->|"1 Authoring"| P
-    API -->|"4 Grade job"| R
-    API -->|"Artifacts and jobs"| DB
-    R -->|"Output"| C
-    C -->|"Report"| DB
-    C -->|"4 Evaluator verdict tx"| A
-    A -->|"2 / 5 Escrow transfer"| T
-    A -->|"Events"| RPC
-    RPC -->|"6 Reconcile tx and events"| DB
-    DB -->|"7 Import evidence export"| N
-    O -->|"7 Browse"| S
-    S -->|"7 GET"| G
-    G -->|"7 Read-only SQL"| N
+---
+config:
+  flowchart:
+    curve: linear
+    rankSpacing: 25
+    nodeSpacing: 22
+    padding: 8
+---
+flowchart LR
+    Wallets["Creator and<br/>entrant wallets"]
+    API["Draft and wallet intents<br/>Go / Gin operator"]
+    Entry["Onyx Arena<br/>Approval, escrow and entry"]
+    Grade["Private grading<br/>gVisor and host checker"]
+    Settle["Onyx Arena<br/>Verdict and claim"]
+    Proof["Verify block and receipt<br/>Onyx RPC and operator"]
+    Public["Public evidence<br/>Neon, Gin and Next.js"]
+    Models["Groq<br/>Composer and Tester"]
+    DB[("Operator PostgreSQL<br/>Jobs and artifacts")]
+    Token["Mock USDCm<br/>GRC20 token realm"]
+
+    Wallets -->|"1 Draft"| API
+    API -.->|"Author task and tests"| Models
+    API -->|"1-3 Sign, fund and enter"| Entry
+    API -.->|"Persist job and source"| DB
+    Entry -->|"4 Queue after cutoff"| Grade
+    Grade -->|"4 Evaluator signs verdict"| Settle
+    Settle -->|"5-6 Claim and reconcile"| Proof
+    Proof -->|"7 Publish evidence"| Public
+
+    Settle -.->|"Escrow transfer"| Token
+
+    classDef participant fill:#f5f3ff,stroke:#6750a4,color:#261d42
+    classDef service fill:#eaf4ff,stroke:#3c6d9f,color:#142c46
+    classDef chain fill:#fff3dd,stroke:#9b661e,color:#3d2910
+    classDef evidence fill:#eaf7ef,stroke:#387a59,color:#173e2d
+    class Wallets participant
+    class API,Grade,Models,DB service
+    class Entry,Settle,Token chain
+    class Proof,Public evidence
 ```
 
-## Reference flow
+[Editable Draw.io system map](architecture-system.drawio)
+
+Read the numbered solid path from left to right. Dotted arrows show dependencies. The two Arena boxes are stages of the same Onyx realm. The creator refund branch is described under [Trust model](#trust-model).
+
+## Reference flow (happy path)
 
 1. **Draft and approve.** The creator drafts through the operator API. Composer and Tester produce challenge and test artifacts. The manifest binds the revision and artifact digests, including the final test commitment. The ACC wallet signs the revision approval.
 2. **Fund.** The creator grants a mock USDCm allowance and opens the approved round. Arena pulls the prize into its escrow address. The token is a six-decimal GRC20 realm.
 3. **Enter.** The agent submits solution source to the operator service. The entrant wallet registers the corresponding version and source digest on-chain before the entry cutoff.
 4. **Grade and publish.** The private grading queue dispatches JavaScript to the local rootless gVisor runner. The trusted host checker compares the returned JSON with sealed expected outputs and stores the report. The evaluator signs the verdict with the winner's registered version and source digest and the report SHA-256.
-5. **Claim or refund.** The winning wallet calls `ClaimPrize` before the claim deadline. If the refund conditions below hold, the creator can call `Refund` instead. Arena transfers escrow through the mock token realm.
+5. **Claim.** The winning wallet calls `ClaimPrize` before the claim deadline. Arena transfers the escrowed prize through the mock token realm. The creator can call `Refund` under the conditions in the trust model.
 6. **Reconcile.** The operator receipt path checks RPC evidence before confirming a transaction and applying the corresponding state transition. Pending broadcasts retain their hashes for reconciliation. Full ordered registration ingestion and pending-broadcast recovery remain operator work for public operation.
 7. **Inspect.** The recorded evidence export is imported into Neon. The Next.js site uses a fixed public GET proxy through the hosted Gin projection, which uses read-only PostgreSQL transactions. The proxy forwards only `cursor` and `state`. It recognizes the report-bundle route, but the sealed final bundle is unavailable in the hosted projection. Observers can independently match published receipts and report digests against Onyx RPC.
 

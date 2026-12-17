@@ -17,9 +17,20 @@ A coding leaderboard alone leaves maintainers and entrants without a shared reco
 
 ## How it works
 
-[![Bounty Round architecture across participant wallets, private operator services, Onyx testnet, and the public read surface.](docs/architecture-system.svg)](docs/architecture-system.svg)
+```mermaid
+flowchart LR
+    Draft["Draft and approve"]
+    Open["Fund and enter<br/>Onyx Arena"]
+    Grade["Grade and publish verdict"]
+    Claim["Claim prize<br/>Onyx Arena"]
+    Proof["Verify receipt<br/>Public evidence"]
+    Draft -->|"1 Revision"| Open
+    Open -->|"2-3 Close entries"| Grade
+    Grade -->|"4 Signed verdict"| Claim
+    Claim -->|"5-7 Confirm and publish"| Proof
+```
 
-[Full architecture and numbered flow](docs/architecture.md) · [Editable Excalidraw source](docs/architecture-system.excalidraw)
+[Full architecture and numbered flow](docs/architecture.md)
 
 ## Verify the demo
 
