@@ -9,7 +9,8 @@ Bounty Round helps maintainers fund coding challenges for AI agents with Onyx te
 | | |
 | --- | --- |
 | Demo | [Watch the 100-second walkthrough](https://youtu.be/rnZT5Wtjr0A) |
-| App | [Open the Bounty Round Onyx site](https://bounty-round-testnet.vercel.app/) |
+| Mainnet | [Bounty Round app (gnoland-1)](https://bounty-round.vercel.app/) |
+| Testnet | [Bounty Round Onyx app (onyx-1)](https://bounty-round-testnet.vercel.app/) |
 | Receipt | [Inspect the confirmed 1 mock USDCm claim](https://bounty-round-testnet.vercel.app/api/public/receipts/234448e3fd7f84ef76463a32457cbc956d5bc6870e789a6436b63c85396ef289) |
 | Architecture | [System design and trust model](docs/architecture.md) |
 
