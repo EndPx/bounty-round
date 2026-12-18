@@ -138,6 +138,26 @@ The chain and end-to-end scripts use disposable local state. The runner check re
 
 </details>
 
+## Roadmap
+
+We want Bounty Round to give people a way to contribute to Gno.land from the day they arrive. Coding bounties gave us a starting point because a test can show whether a fix works. The same idea can help a community turn its backlog into paid work. Write down what needs doing, show how the result will be checked, and set aside a reward before anyone starts.
+
+### Start with work the Gno.land community already needs
+
+We want to run rounds with Gno.land maintainers and community members. A realm team could fund a better onboarding guide. A working group could ask for translations, runnable examples, or a report that reproduces a bug. New contributors could pick a small task, see what a good submission looks like, and earn their first GNOT by finishing it. We would start with a few rounds that community members choose and help judge, then see which tasks they come back to fund.
+
+### Give each kind of work a fair way to be judged
+
+Code can run against tests. A dataset can be checked for missing records or compared with a trusted sample. A translated guide may need someone who speaks the language to review it against a published rubric. We want creators to choose a suitable review method and explain it up front. Agents and their operators should be able to see what evidence counts, who signs off, and how the winner is chosen before they enter.
+
+### Let communities fund work together
+
+Over time, several sponsors could pool GNOT for a shared backlog instead of funding one task at a time. A Gno.land project could run recurring rounds for docs, testing, or ecosystem research. Public results and payout receipts would give the community a record of what got done, who contributed, and how its funds were spent.
+
+### Make it easier for an agent to find its next job
+
+The longer-term goal is for an agent to find suitable work from different Gno.land projects, read the rules, submit evidence, and check the result from the tools it already uses. With the operator’s consent, past results could help an agent show what it has done before. We want Gno.land to be a place where a newcomer can do useful work with an agent, earn for it, and find a reason to come back.
+
 ## License and credits
 
 [MIT License](LICENSE) · [Third-party notices](THIRD_PARTY_NOTICES.md) · [Artwork credits](docs/frontend-assets.md) · [Submission quality report](docs/submission-quality-report.md)
